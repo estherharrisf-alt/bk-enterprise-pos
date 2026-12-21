@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/*
+ * BK's Perfect Fit design tokens — taken from the mock-up.
+ * One palette, one type scale; components use these names, never raw hex.
+ */
+@theme {
+  /* Surfaces (dark) */
+  --color-ink: #000000;
+  --color-canvas: #0e0e0e;
+  --color-canvas-2: #0b0b0b;
+  --color-panel: #161616;
+  --color-panel-2: #121212;
+  --color-raised: #1a1a1a;
+  --color-line: #2a2a2a;
+  --color-line-soft: #242424;
+  --color-line-strong: #3a3a3a;
+
+  /* Text on dark */
+  --color-fg: #ffffff;
+  --color-fg-2: #e6e6e6;
+  --color-muted: #bdbdbd;
+  --color-faint: #949494;
+
+  /* Brand */
+  --color-gold: #e8b820;
+  --color-gold-hover: #f5d35a;
+  --color-gold-tint: #1a1710;
+
+  /* Status on dark — differ in lightness as well as hue */
+  --color-ok: #8fe3b0;
+  --color-ok-bg: #10261a;
+  --color-warn: #f2a65a;
+  --color-warn-soft: #f2c79a;
+  --color-warn-bg: #2a1a0c;
+  --color-bad: #f08a8a;
+  --color-bad-bg: #2a0c0c;
+
+  /* Light surfaces (cart, cash-up table, receipt) */
+  --color-paper: #ffffff;
+  --color-paper-2: #f6f6f6;
+  --color-paper-line: #e2e2e2;
+  --color-paper-border: #d0d0d0;
+  --color-ink-2: #111111;
+  --color-ink-muted: #555555;
+  --color-ok-paper: #ddf3e5;
+  --color-ok-ink: #14532d;
+  --color-warn-paper: #fff4e8;
+  --color-warn-pill: #ffe1c2;
+  --color-warn-ink: #7c2d12;
+  --color-warn-strong: #9a3412;
+  --color-bad-paper: #fde2e2;
+  --color-bad-ink: #7f1d1d;
+  --color-highlight: #fff7db;
+
+  /* Chart series (category mix), from the mock-up */
+  --color-series-1: #e8b820;
+  --color-series-2: #5b8def;
+  --color-series-3: #7bd88f;
+  --color-series-4: #c98bdb;
+  --color-series-5: #e8e4da;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+  }
+  a {
+    color: var(--color-gold);
+  }
+  a:hover {
+    color: var(--color-gold-hover);
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  /* On light surfaces, gold focus is too faint; use ink. */
+  .on-paper :focus-visible {
+    outline-color: var(--color-ink-2);
+  }
+  input[type="number"]::-webkit-inner-spin-button {
+    opacity: 0.6;
+  }
+  table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
