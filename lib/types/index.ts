@@ -18,7 +18,7 @@ export type RateHundredths = number;
 
 export type Currency = "USD" | "LRD";
 
-export interface Stamped {
+interface Stamped {
   id: ID;
   createdAt: Timestamp;
   updatedAt: Timestamp;

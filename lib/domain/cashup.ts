@@ -75,7 +75,7 @@ export function notesTotal(notes: Record<string, number>): Minor {
   return LRD_DENOMINATIONS.reduce((a, d) => a + d * (notes[String(d)] ?? 0), 0);
 }
 
-export type CountStatus = "balanced" | "short" | "over";
+type CountStatus = "balanced" | "short" | "over";
 export function countStatus(difference: Minor): CountStatus {
   return difference === 0 ? "balanced" : difference < 0 ? "short" : "over";
 }

@@ -651,9 +651,9 @@ const ACCOUNTS: {
   { name: "Bank account · USD", kind: "bank", currency: "USD", opening: 450000 },
 ];
 
-export const DEMO_PIN = "1234";
+const DEMO_PIN = "1234";
 
-export function defaultSettings(): BusinessSettings {
+function defaultSettings(): BusinessSettings {
   return {
     name: "BK's Perfect Fit Collections",
     slogan: "Look Good. Feel Good. Be Perfect.",

@@ -13,5 +13,4 @@ export function getRepository(): Repository {
   return instance;
 }
 
-export type { Repository, Session, SaleOutcome } from "./repository";
-export { DomainError } from "./ops";
+export type { Repository, Session } from "./repository";

@@ -6,14 +6,14 @@ import { formatCompact, formatMoney } from "@/lib/domain/money";
 import { cx } from "@/components/ui";
 
 /* Categorical order follows the mock-up; "Other" is a neutral that never takes a hue. */
-export const SERIES = [
+const SERIES = [
   "var(--color-series-1)",
   "var(--color-series-2)",
   "var(--color-series-3)",
   "var(--color-series-4)",
   "var(--color-series-5)",
 ];
-export const OTHER_COLOUR = "var(--color-faint)";
+const OTHER_COLOUR = "var(--color-faint)";
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -36,7 +36,7 @@ function niceMax(v: number) {
   return 10 * p;
 }
 
-export interface SeriesPoint {
+interface SeriesPoint {
   label: string;
   value: Minor;
   detail?: string;
@@ -206,7 +206,7 @@ export function AreaChart({
   );
 }
 
-export interface Slice {
+interface Slice {
   label: string;
   amount: Minor;
   pct: number;

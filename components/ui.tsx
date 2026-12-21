@@ -53,7 +53,7 @@ const SIZE: Record<Size, string> = {
   xl: "min-h-[60px] px-6 text-[17px] rounded-xl",
 };
 
-export function buttonClass(variant: Variant = "outline", size: Size = "md", extra?: string) {
+function buttonClass(variant: Variant = "outline", size: Size = "md", extra?: string) {
   return cx(
     "inline-flex items-center justify-center gap-2 transition-colors disabled:cursor-not-allowed select-none",
     VARIANT[variant],
@@ -62,7 +62,7 @@ export function buttonClass(variant: Variant = "outline", size: Size = "md", ext
   );
 }
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   busy?: boolean;
@@ -222,7 +222,7 @@ export function TextArea({
 
 /* ───────── pills & tiles ───────── */
 
-export type Tone = "ok" | "warn" | "bad" | "neutral" | "gold";
+type Tone = "ok" | "warn" | "bad" | "neutral" | "gold";
 
 const PILL_DARK: Record<Tone, string> = {
   ok: "bg-ok-bg text-ok",

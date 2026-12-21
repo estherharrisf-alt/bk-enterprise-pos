@@ -35,7 +35,7 @@ export function allocate(total: number, weights: readonly number[]): number[] {
   return out;
 }
 
-export interface ReceiveLine {
+interface ReceiveLine {
   qty: number;
   unitCost: Minor;
 }

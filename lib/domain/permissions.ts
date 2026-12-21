@@ -60,7 +60,7 @@ const ALL: Permission[] = [
 ];
 
 /** MVP §2, applied in the UI and again in the repository. */
-export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
+const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
   owner: new Set(ALL),
   manager: new Set<Permission>([
     "pos.sell",
@@ -119,7 +119,7 @@ export function can(role: Role, permission: Permission): boolean {
   return ROLE_PERMISSIONS[role].has(permission);
 }
 
-export class PermissionError extends Error {
+class PermissionError extends Error {
   constructor(role: Role, permission: Permission) {
     super(`A ${ROLE_LABEL[role].toLowerCase()} is not allowed to do this (${permission}).`);
     this.name = "PermissionError";

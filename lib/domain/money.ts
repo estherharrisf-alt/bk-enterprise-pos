@@ -5,7 +5,7 @@ import type { Currency, Minor, PaymentMethod, RateHundredths } from "@/lib/types
  * USD cents, whole LRD. Rates are hundredths of LRD per USD.
  */
 
-export function assertInt(n: number, label = "amount"): void {
+function assertInt(n: number, label = "amount"): void {
   if (!Number.isSafeInteger(n)) throw new Error(`${label} must be a whole number of minor units`);
 }
 
@@ -151,15 +151,4 @@ export function methodNeedsReference(method: PaymentMethod): boolean {
 /** Only cash can be over-tendered; change always comes from a cash drawer. */
 export function methodIsCash(method: PaymentMethod): boolean {
   return method === "cash_usd" || method === "cash_lrd";
-}
-
-/** Sum of a list of integers, checked. */
-export function sum(values: number[]): number {
-  let total = 0;
-  for (const v of values) {
-    assertInt(v);
-    total += v;
-  }
-  assertInt(total, "total");
-  return total;
 }

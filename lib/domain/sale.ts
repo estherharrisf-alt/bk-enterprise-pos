@@ -7,7 +7,7 @@ export interface CartLine {
   qty: number;
 }
 
-export interface PricedLine extends CartLine {
+interface PricedLine extends CartLine {
   unitPrice: Minor;
   lineTotal: Minor;
 }
@@ -19,7 +19,7 @@ export function unitPriceFor(
   return currency === "USD" ? v.priceUsd : v.priceLrd;
 }
 
-export interface SaleTotals {
+interface SaleTotals {
   lines: PricedLine[];
   subtotal: Minor;
   discount: Minor;
@@ -69,12 +69,12 @@ export interface TenderInput {
   reference?: string;
 }
 
-export interface Tender extends TenderInput {
+interface Tender extends TenderInput {
   currency: Currency;
   amountInSaleCurrency: Minor;
 }
 
-export interface Settlement {
+interface Settlement {
   tenders: Tender[];
   paid: Minor;
   /** Still to pay, ≥ 0. */
@@ -127,18 +127,6 @@ export function settle(
   if (total <= 0) errors.push("The cart is empty.");
   if (due > 0) errors.push("Payments do not cover the total yet.");
   return { tenders, paid, due, change, errors: [...new Set(errors)] };
-}
-
-/** Gross profit on sale lines, in USD cents, converting revenue at the sale's rate. */
-export function saleGrossProfitUsd(sale: {
-  saleCurrency: Currency;
-  exchangeRate: RateHundredths;
-  total: Minor;
-  items: { qty: number; unitCostUsd: Minor }[];
-}): Minor {
-  const revenue = convert(sale.total, sale.saleCurrency, "USD", sale.exchangeRate);
-  const cogs = sale.items.reduce((a, i) => a + i.qty * i.unitCostUsd, 0);
-  return revenue - cogs;
 }
 
 /** "BK-20261221-0043" */

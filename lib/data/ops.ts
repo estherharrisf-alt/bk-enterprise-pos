@@ -26,7 +26,6 @@ import type {
   Return,
   ReturnCondition,
   ReturnOutcome,
-  Role,
   Sale,
   SaleItem,
   StockMovement,
@@ -132,7 +131,7 @@ function pushMovement(
   return row;
 }
 
-export function accountByKind(d: StoreData, kind: AccountKind): FinancialAccount {
+function accountByKind(d: StoreData, kind: AccountKind): FinancialAccount {
   return must(
     d.accounts.find((a) => a.kind === kind),
     `No ${kind} account is set up.`,
@@ -204,7 +203,7 @@ export interface SaleDraft {
   payments: TenderInput[];
 }
 
-export interface SaleResult {
+interface SaleResult {
   sale: Sale;
   /** True when this request id had already been recorded — nothing new was written. */
   duplicate: boolean;
@@ -1339,7 +1338,6 @@ export function resetUserPin(d: StoreData, ctx: Ctx, userId: ID, pin: string) {
 }
 
 /** For roles listed in the settings screen. */
-export const ROLES: Role[] = ["owner", "manager", "cashier", "storekeeper"];
 
 /* ───────────── transfers & owner capital (never income or expense) ───────────── */
 

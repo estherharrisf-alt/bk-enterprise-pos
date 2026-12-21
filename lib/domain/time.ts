@@ -1,7 +1,7 @@
 import type { Timestamp } from "@/lib/types";
 
 /** Business time zone. Africa/Monrovia is UTC+0 all year (no daylight saving). */
-export const TIME_ZONE = "Africa/Monrovia";
+const TIME_ZONE = "Africa/Monrovia";
 const OFFSET_MS = 0;
 
 const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {

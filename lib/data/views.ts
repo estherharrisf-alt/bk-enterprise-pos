@@ -6,8 +6,6 @@
 import type {
   AccountEntry,
   AuditLog,
-  BusinessSettings,
-  Category,
   Customer,
   CustomerEntry,
   Expense,
@@ -317,5 +315,3 @@ export interface ShiftSummary {
 export interface AuditView extends AuditLog {
   userName: string;
 }
-
-export type { BusinessSettings, Category };

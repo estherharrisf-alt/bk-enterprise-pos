@@ -8,7 +8,6 @@
  */
 import type {
   BusinessSettings,
-  CashUpChannel,
   Category,
   ExchangeRate,
   ID,
@@ -188,5 +187,3 @@ export interface Repository {
   /** Called after any write, here or in another tab. Returns an unsubscribe function. */
   subscribe(listener: () => void): () => void;
 }
-
-export type { CashUpChannel };

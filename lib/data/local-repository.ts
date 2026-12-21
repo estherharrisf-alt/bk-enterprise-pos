@@ -43,7 +43,7 @@ function newestFirst<T>(items: readonly T[], time: (t: T) => string): T[] {
     .map((x) => x.item);
 }
 
-export interface LocalRepositoryOptions {
+interface LocalRepositoryOptions {
   storage: StorageLike;
   now?: () => Date;
   newId?: () => string;

@@ -118,7 +118,7 @@ export interface StockSummary {
   out: number;
 }
 
-export function stockSummary(d: StoreData, currency: Currency): StockSummary {
+function stockSummary(d: StoreData, currency: Currency): StockSummary {
   const levels = stockLevels(d.movements);
   const products = new Map(d.products.map((p) => [p.id, p]));
   const s: StockSummary = { units: 0, valueAtCost: 0, variations: 0, low: 0, out: 0 };
@@ -139,7 +139,7 @@ export function stockSummary(d: StoreData, currency: Currency): StockSummary {
 }
 
 /** Category groups used by the dashboard donut (mock-up). */
-export const CATEGORY_GROUPS: { label: string; categories: string[] }[] = [
+const CATEGORY_GROUPS: { label: string; categories: string[] }[] = [
   { label: "Shirts & T-shirts", categories: ["shirts", "t-shirts"] },
   { label: "Jeans & trousers", categories: ["jeans", "trousers"] },
   { label: "Shoes & sneakers", categories: ["shoes", "sneakers"] },
@@ -154,7 +154,7 @@ export interface CategorySlice {
   pct: number;
 }
 
-export function categoryMix(d: StoreData, range: DateRange, currency: Currency): CategorySlice[] {
+function categoryMix(d: StoreData, range: DateRange, currency: Currency): CategorySlice[] {
   const c = conv(currency);
   const catName = new Map(d.categories.map((x) => [x.id, x.name.toLowerCase()]));
   const groups = [...CATEGORY_GROUPS.map((g) => g.label), "Other"];
@@ -198,12 +198,7 @@ export interface DailyPoint {
 }
 
 /** Net sales per business day for the `days` days ending on the last day of `range`. */
-export function dailySeries(
-  d: StoreData,
-  end: Date,
-  days: number,
-  currency: Currency,
-): DailyPoint[] {
+function dailySeries(d: StoreData, end: Date, days: number, currency: Currency): DailyPoint[] {
   const c = conv(currency);
   const lastDay = startOfDay(new Date(end.getTime() - 1));
   const first = addDays(lastDay, -(days - 1));

@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/domain/money";
 import { Button, Empty, cx } from "@/components/ui";
 import { Search } from "lucide-react";
 
-export interface BrowserProps {
+interface BrowserProps {
   catalogue: CatalogueProduct[];
   categories: Category[];
   /** Units of each variation already in the cart. */

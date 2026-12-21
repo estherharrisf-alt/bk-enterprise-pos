@@ -164,7 +164,7 @@ export function useAuthed() {
   return { ...app, repo: app.repo, session: app.session, user: app.user, settings: app.settings };
 }
 
-export interface QueryState<T> {
+interface QueryState<T> {
   data: T | undefined;
   error: Error | undefined;
   loading: boolean;

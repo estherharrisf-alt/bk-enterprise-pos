@@ -19,7 +19,7 @@ import {
 import type { Permission } from "@/lib/domain/permissions";
 import type { Role } from "@/lib/types";
 
-export interface NavItem {
+interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
