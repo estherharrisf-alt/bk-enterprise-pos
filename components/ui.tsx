@@ -613,10 +613,13 @@ export function TableWrap({
   children,
   className,
   label,
+  narrow,
 }: {
   children: ReactNode;
   className?: string;
   label?: string;
+  /** Allow the table to shrink below 640px (short tables inside side panels). */
+  narrow?: boolean;
 }) {
   return (
     <div
@@ -625,7 +628,12 @@ export function TableWrap({
       aria-label={label}
       tabIndex={label ? 0 : undefined}
     >
-      <table className="w-full min-w-[640px] text-left text-sm text-fg-2 [&_td]:border-b [&_td]:border-line-soft [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr:last-child_td]:border-0 [&_thead_th]:bg-panel-2 [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em] [&_thead_th]:text-faint">
+      <table
+        className={cx(
+          "w-full text-left text-sm text-fg-2 [&_td]:border-b [&_td]:border-line-soft [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr:last-child_td]:border-0 [&_thead_th]:bg-panel-2 [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em] [&_thead_th]:text-faint",
+          !narrow && "min-w-[640px]",
+        )}
+      >
         {children}
       </table>
     </div>
