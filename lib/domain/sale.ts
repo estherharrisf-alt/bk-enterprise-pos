@@ -151,3 +151,39 @@ export function shortReceiptNo(receiptNo: string): string {
   const parts = receiptNo.split("-");
   return parts.length === 3 ? `${parts[0]}-${parts[2]}` : receiptNo;
 }
+
+/**
+ * Amount to pre-fill for a payment method so it settles what is still due.
+ * Cash in another currency rounds up so it covers the due amount (change comes
+ * back in the sale currency); non-cash never exceeds the due amount.
+ */
+export function suggestTender(
+  method: PaymentMethod,
+  due: Minor,
+  saleCurrency: Currency,
+  rate: RateHundredths,
+): Minor {
+  if (due <= 0) return 0;
+  const cur = methodCurrency(method, saleCurrency);
+  if (cur === saleCurrency) return due;
+  let amt = convert(due, saleCurrency, cur, rate);
+  if (methodIsCash(method)) {
+    while (convert(amt, cur, saleCurrency, rate) < due) amt += 1;
+  } else {
+    while (amt > 0 && convert(amt, cur, saleCurrency, rate) > due) amt -= 1;
+  }
+  return amt;
+}
+
+/** Note/bill amounts offered as one-tap cash buttons, above the due amount. */
+export function quickCash(due: Minor, currency: Currency): Minor[] {
+  const notes =
+    currency === "USD" ? [500, 1000, 2000, 5000, 10000] : [500, 1000, 2000, 5000, 10000, 20000];
+  const out = new Set<Minor>();
+  for (const n of notes) {
+    const v = Math.ceil(due / n) * n;
+    if (v > due) out.add(v);
+    if (out.size >= 3) break;
+  }
+  return [...out].sort((a, b) => a - b);
+}

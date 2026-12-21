@@ -239,3 +239,40 @@ describe("business time", () => {
     expect(presetRange("week", now).from.toISOString()).toBe("2026-12-21T00:00:00.000Z"); // a Monday
   });
 });
+
+import { quickCash, suggestTender } from "./sale";
+describe("tender suggestions", () => {
+  it("rounds cash up and non-cash down across currencies", () => {
+    // $25.00 due, paid in LRD cash at 185 → L$4,625 covers it
+    expect(suggestTender("cash_lrd", 2500, "USD", 18500)).toBe(4625);
+    // $25.01 due by Orange Money (LRD) must not exceed the due amount
+    const om = suggestTender("orange_money", 2501, "USD", 18500);
+    expect(convert(om, "LRD", "USD", 18500)).toBeLessThanOrEqual(2501);
+    expect(suggestTender("cash_lrd", 17000, "LRD", 18500)).toBe(17000);
+    expect(suggestTender("card", 0, "USD", 18500)).toBe(0);
+  });
+  it("offers note amounts above what is due", () => {
+    expect(quickCash(2350, "USD")).toEqual([2500, 3000, 4000]);
+    expect(quickCash(17000, "LRD")).toEqual([18000, 20000]);
+    expect(quickCash(16800, "LRD")).toEqual([17000, 18000, 20000]);
+  });
+});
+
+import { CODE128_PATTERNS, barcodeBars, code128B } from "./barcode";
+describe("Code 128 barcode", () => {
+  it("has 106 distinct 11-module symbols", () => {
+    expect(CODE128_PATTERNS).toHaveLength(106);
+    expect(new Set(CODE128_PATTERNS).size).toBe(106);
+    for (const p of CODE128_PATTERNS) expect([...p].reduce((a, c) => a + Number(c), 0)).toBe(11);
+  });
+  it("encodes with start, checksum and stop", () => {
+    const w = code128B("BK-20261221-0043");
+    // start + 16 chars + checksum = 18 symbols × 6 widths, plus 7 for stop
+    expect(w).toHaveLength(18 * 6 + 7);
+    expect(w.reduce((a, b) => a + b, 0)).toBe(18 * 11 + 13);
+    // "PJJ123C": (104 + 48·1 + 42·2 + 42·3 + 17·4 + 18·5 + 19·6 + 35·7) mod 103 = 879 mod 103 = 55
+    const ex = code128B("PJJ123C");
+    expect(ex.slice(-13, -7).join("")).toBe(CODE128_PATTERNS[55]);
+    expect(barcodeBars("A").total).toBe(3 * 11 + 13);
+  });
+});

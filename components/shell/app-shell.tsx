@@ -192,7 +192,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         Skip to content
       </a>
-      <DemoBanner />
       <div className="flex flex-1">
         <aside className="no-print sticky top-0 hidden h-dvh w-[232px] shrink-0 border-r border-line bg-ink lg:block">
           <SideNav />
@@ -224,6 +223,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
+          <DemoBanner />
           <TopBar onMenu={() => setMenuOpen(true)} />
           <main id="main" className="flex-1">
             {allowed ? children : <Forbidden />}
