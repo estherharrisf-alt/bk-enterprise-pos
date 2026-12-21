@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { AppStateProvider } from "@/lib/state/app-state";
+import { ToastProvider } from "@/components/ui";
 
 // Fonts are downloaded at build time and self-hosted: no runtime call to Google.
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -28,7 +30,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en-LR"
       className={`${inter.variable} ${playfair.variable} ${jetbrains.variable} antialiased`}
     >
-      <body className="min-h-dvh">{children}</body>
+      <body className="min-h-dvh">
+        <AppStateProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </AppStateProvider>
+      </body>
     </html>
   );
 }

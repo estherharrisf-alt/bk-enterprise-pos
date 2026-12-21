@@ -1,0 +1,235 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { LogOut, Menu, ShieldAlert, X } from "lucide-react";
+import { useApp, useQuery } from "@/lib/state/app-state";
+import { can } from "@/lib/domain/permissions";
+import { ROLE_LABEL } from "@/lib/domain/permissions";
+import { formatRate } from "@/lib/domain/money";
+import { formatTime } from "@/lib/domain/time";
+import { Button, LinkButton, Loading, cx } from "@/components/ui";
+import { DemoBanner } from "./demo-banner";
+import { HOME, NAV, permissionFor } from "./nav";
+import { StatusPills } from "./status-pills";
+
+function Brand({ compact }: { compact?: boolean }) {
+  return (
+    <div className={cx("flex gap-2.5", compact ? "items-center" : "flex-col px-2 pb-6")}>
+      <Image
+        src="/bk-logo-192.jpg"
+        alt="BK's Perfect Fit Collections logo"
+        width={compact ? 40 : 72}
+        height={compact ? 40 : 72}
+        className="rounded-full object-cover shadow-[0_0_0_2px_var(--color-gold)]"
+        priority
+      />
+      <div>
+        <div
+          className={cx(
+            "font-display font-bold leading-[1.1] text-gold",
+            compact ? "text-lg" : "text-[22px]",
+          )}
+        >
+          BK&apos;s Perfect Fit
+        </div>
+        <div className="text-[11px] uppercase tracking-[0.18em] text-muted">Collections</div>
+      </div>
+    </div>
+  );
+}
+
+function SideNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { user, signOut } = useApp();
+  const pathname = usePathname();
+  const router = useRouter();
+  if (!user) return null;
+  return (
+    <nav aria-label="Main" className="flex h-full flex-col gap-1 overflow-y-auto px-4 py-6">
+      <Brand />
+      {NAV.map(({ section, items }) => {
+        const visible = items.filter((i) => can(user.role, i.permission));
+        if (visible.length === 0) return null;
+        return (
+          <div key={section} className="mb-2 flex flex-col gap-1">
+            <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
+              {section}
+            </div>
+            {visible.map((i) => {
+              const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
+              const Icon = i.icon;
+              return (
+                <Link
+                  key={i.href}
+                  href={i.href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
+                  className={cx(
+                    "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors",
+                    active
+                      ? "bg-gold font-semibold text-ink hover:text-ink"
+                      : "text-fg-2 hover:bg-raised hover:text-fg",
+                  )}
+                >
+                  <Icon className="size-[18px] shrink-0" aria-hidden />
+                  {i.label}
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })}
+      <div className="flex-1" />
+      <div className="mt-4 rounded-lg border border-line p-3 text-xs leading-relaxed text-muted">
+        Signed in as
+        <br />
+        <span className="font-semibold text-fg">
+          {user.name} · {ROLE_LABEL[user.role]}
+        </span>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="mt-2 w-full justify-start"
+          onClick={() => {
+            signOut();
+            router.replace("/login");
+          }}
+        >
+          <LogOut className="size-4" aria-hidden />
+          Sign out
+        </Button>
+      </div>
+    </nav>
+  );
+}
+
+function TopBar({ onMenu }: { onMenu: () => void }) {
+  const { settings, user } = useApp();
+  const shift = useQuery((repo, s) => repo.getOpenShift(s), []);
+  if (!settings || !user) return null;
+  return (
+    <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
+        <button
+          type="button"
+          onClick={onMenu}
+          aria-label="Open menu"
+          className="-ml-2 grid size-11 place-items-center rounded-lg text-fg hover:bg-raised lg:hidden"
+        >
+          <Menu className="size-5" aria-hidden />
+        </button>
+        <span className="text-[15px] font-semibold text-fg">{settings.till}</span>
+        {can(user.role, "shift.own") && (
+          <span>
+            {shift.data ? `Shift opened ${formatTime(shift.data.openedAt)}` : "No shift open"}
+          </span>
+        )}
+        <span>Rate: 1 USD = {formatRate(settings.currentRate)} LRD</span>
+      </div>
+      <StatusPills />
+    </header>
+  );
+}
+
+function Forbidden() {
+  const { user } = useApp();
+  return (
+    <div className="mx-auto flex max-w-lg flex-col items-center gap-4 p-10 text-center">
+      <ShieldAlert className="size-10 text-warn" aria-hidden />
+      <h1 className="m-0 text-2xl font-bold">Not available for your role</h1>
+      <p className="m-0 text-muted">
+        {user ? `A ${ROLE_LABEL[user.role].toLowerCase()} cannot open this screen.` : ""} Ask the
+        owner if you need access.
+      </p>
+      {user && (
+        <LinkButton href={HOME[user.role]} variant="gold">
+          Go to my start screen
+        </LinkButton>
+      )}
+    </div>
+  );
+}
+
+/** Signed-in layout: sidebar, top bar, route guard. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { ready, user } = useApp();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (ready && !user) router.replace("/login");
+  }, [ready, user, router]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
+
+  if (!ready || !user) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <DemoBanner />
+        <div className="grid flex-1 place-items-center">
+          <Loading label={ready ? "Taking you to sign in…" : "Opening the shop…"} />
+        </div>
+      </div>
+    );
+  }
+
+  const needed = permissionFor(pathname);
+  const allowed = !needed || can(user.role, needed);
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-gold focus:px-4 focus:py-2 focus:text-ink"
+      >
+        Skip to content
+      </a>
+      <DemoBanner />
+      <div className="flex flex-1">
+        <aside className="no-print sticky top-0 hidden h-dvh w-[232px] shrink-0 border-r border-line bg-ink lg:block">
+          <SideNav />
+        </aside>
+        {menuOpen && (
+          <div
+            className="no-print fixed inset-0 z-40 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+          >
+            <button
+              type="button"
+              aria-label="Close menu"
+              className="absolute inset-0 bg-black/70"
+              onClick={() => setMenuOpen(false)}
+            />
+            <div className="relative h-full w-[260px] border-r border-line bg-ink">
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMenuOpen(false)}
+                className="absolute top-3 right-3 grid size-11 place-items-center rounded-lg text-muted hover:bg-raised"
+              >
+                <X className="size-5" aria-hidden />
+              </button>
+              <SideNav onNavigate={() => setMenuOpen(false)} />
+            </div>
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar onMenu={() => setMenuOpen(true)} />
+          <main id="main" className="flex-1">
+            {allowed ? children : <Forbidden />}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
