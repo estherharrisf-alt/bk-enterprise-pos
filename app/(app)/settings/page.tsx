@@ -447,7 +447,7 @@ function CategoryRow({ c }: { c: Category }) {
         aria-label={`Name of category ${c.name}`}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="min-h-10 max-w-xs"
+        className="min-h-11 max-w-xs"
       />
       <Button
         variant="ghost"

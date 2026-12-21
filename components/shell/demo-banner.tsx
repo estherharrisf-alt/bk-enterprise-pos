@@ -24,7 +24,7 @@ export function DemoBanner() {
         type="button"
         disabled={!ready}
         onClick={() => setConfirm(true)}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 font-semibold text-gold underline-offset-2 hover:underline"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-gold underline-offset-2 hover:underline"
       >
         <RotateCcw className="size-3.5" aria-hidden />
         Reset demo

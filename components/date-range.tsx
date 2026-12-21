@@ -64,7 +64,7 @@ export function DateRangeControl({ state, setState, range }: ReturnType<typeof u
             value={state.from}
             max={state.to}
             onChange={(e) => e.target.value && setState((s) => ({ ...s, from: e.target.value }))}
-            className="w-auto min-h-10 px-3 text-sm"
+            className="w-auto min-h-11 px-3 text-sm"
           />
           <label htmlFor={toId}>to</label>
           <TextInput
@@ -73,7 +73,7 @@ export function DateRangeControl({ state, setState, range }: ReturnType<typeof u
             value={state.to}
             min={state.from}
             onChange={(e) => e.target.value && setState((s) => ({ ...s, to: e.target.value }))}
-            className="w-auto min-h-10 px-3 text-sm"
+            className="w-auto min-h-11 px-3 text-sm"
           />
         </div>
       ) : (

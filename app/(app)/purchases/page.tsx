@@ -270,7 +270,7 @@ function NewPurchase({
                         aria-label={`Quantity for ${label}`}
                         inputMode="numeric"
                         value={l.qty}
-                        className="min-h-10 w-24 text-right"
+                        className="min-h-11 w-24 text-right"
                         onChange={(e) =>
                           setLines((ls) =>
                             ls.map((x) =>
@@ -287,7 +287,7 @@ function NewPurchase({
                         aria-label={`Unit cost for ${label}`}
                         inputMode="decimal"
                         value={l.cost}
-                        className="min-h-10 w-28 text-right"
+                        className="min-h-11 w-28 text-right"
                         onChange={(e) =>
                           setLines((ls) =>
                             ls.map((x) => (x.key === l.key ? { ...x, cost: e.target.value } : x)),
@@ -302,7 +302,7 @@ function NewPurchase({
                       <button
                         type="button"
                         onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-                        className="min-h-10 rounded-md px-2 text-xs text-muted hover:text-bad"
+                        className="min-h-11 rounded-md px-2 text-xs text-muted hover:text-bad"
                         aria-label={`Remove ${label}`}
                       >
                         Remove
@@ -419,7 +419,7 @@ function ReceiveDialog({ purchase, onClose }: { purchase: PurchaseView; onClose:
                     inputMode="numeric"
                     value={qty[i.id] ?? ""}
                     disabled={left === 0}
-                    className="min-h-10 w-24 text-right"
+                    className="min-h-11 w-24 text-right"
                     onChange={(e) =>
                       setQty((q) => ({ ...q, [i.id]: e.target.value.replace(/\D/g, "") }))
                     }
@@ -675,7 +675,7 @@ function Purchases() {
                       <button
                         type="button"
                         onClick={() => go(`?id=${p.id}`)}
-                        className="min-h-9 text-left text-gold hover:underline"
+                        className="min-h-11 text-left text-gold hover:underline"
                       >
                         {p.invoiceRef}
                       </button>

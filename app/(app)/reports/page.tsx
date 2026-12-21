@@ -194,7 +194,7 @@ function Reports() {
           )}
           <p className="m-0 text-xs text-faint">
             Need the totals at a glance? See the{" "}
-            <Link href="/dashboard/" className="text-gold hover:underline">
+            <Link href="/dashboard/" className="text-gold underline underline-offset-2">
               overview
             </Link>
             .

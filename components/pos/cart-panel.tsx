@@ -182,7 +182,7 @@ export function CartPanel(p: Props) {
             type="button"
             disabled={empty}
             onClick={() => setDiscountOpen(true)}
-            className="min-h-9 text-left underline decoration-dotted underline-offset-4 disabled:no-underline"
+            className="min-h-11 text-left underline decoration-dotted underline-offset-4 disabled:no-underline"
           >
             Discount (within {p.role} limit of {p.discountLimitPct}%)
           </button>
@@ -271,7 +271,7 @@ export function CartPanel(p: Props) {
         <button
           type="button"
           onClick={p.onClear}
-          className="min-h-9 self-center text-xs text-ink-muted underline underline-offset-2"
+          className="min-h-11 self-center text-xs text-ink-muted underline underline-offset-2"
         >
           Clear sale
         </button>

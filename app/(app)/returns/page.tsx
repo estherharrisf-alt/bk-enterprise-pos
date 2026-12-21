@@ -93,7 +93,7 @@ function NewReturn({ sale, onDone }: { sale: SaleView; onDone: () => void }) {
           action={
             <Link
               href={`/sales/receipt/?id=${sale.id}`}
-              className="text-[13px] text-gold hover:underline"
+              className="inline-flex min-h-11 items-center text-[13px] text-gold hover:underline"
             >
               View receipt
             </Link>
@@ -449,7 +449,7 @@ function ReturnsList() {
                 <td className="whitespace-nowrap">
                   <Link
                     href={`/sales/receipt/?id=${r.saleId}`}
-                    className="text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center text-gold hover:underline"
                   >
                     {shortReceiptNo(r.receiptNo)}
                   </Link>

@@ -96,7 +96,7 @@ export default function SalesHistoryPage() {
                   <td className="font-semibold text-fg">
                     <Link
                       href={`/sales/receipt/?id=${s.id}`}
-                      className="underline-offset-2 hover:underline"
+                      className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
                       title={s.receiptNo}
                     >
                       {shortReceiptNo(s.receiptNo)}

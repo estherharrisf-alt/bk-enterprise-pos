@@ -409,7 +409,10 @@ function ShiftHistory() {
                   <td>
                     {s.status === "open" ? (
                       can("shift.review_all") ? (
-                        <Link href={`/cash-up/?shift=${s.id}`} className="text-sm font-semibold">
+                        <Link
+                          href={`/cash-up/?shift=${s.id}`}
+                          className="inline-flex min-h-11 items-center text-sm font-semibold"
+                        >
                           Open · count it
                         </Link>
                       ) : (

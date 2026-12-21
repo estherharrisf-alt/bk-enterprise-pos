@@ -140,7 +140,10 @@ export default function SuppliersPage() {
                 <td className="font-semibold text-fg">{s.name}</td>
                 <td>{s.contactName}</td>
                 <td className="whitespace-nowrap">
-                  <a href={`tel:${s.phone}`} className="hover:text-gold hover:underline">
+                  <a
+                    href={`tel:${s.phone}`}
+                    className="inline-flex min-h-11 items-center hover:text-gold hover:underline"
+                  >
                     {s.phone}
                   </a>
                 </td>
@@ -183,7 +186,10 @@ export default function SuppliersPage() {
       <Panel>
         <PanelTitle
           action={
-            <Link href="/purchases/" className="text-[13px] text-gold hover:underline">
+            <Link
+              href="/purchases/"
+              className="inline-flex min-h-11 items-center text-[13px] text-gold hover:underline"
+            >
               Purchases
             </Link>
           }

@@ -144,7 +144,7 @@ function Levels({
           <tbody>
             {rows.map(({ p, v }) => (
               <tr key={v.id}>
-                <td className="font-semibold text-fg">{p.name}</td>
+                <td className="whitespace-nowrap font-semibold text-fg">{p.name}</td>
                 <td className="whitespace-nowrap">{v.size}</td>
                 <td className="whitespace-nowrap">
                   <span className="inline-flex items-center gap-2">
@@ -176,7 +176,7 @@ function Levels({
                 <td>
                   <Link
                     href={`/stock/?tab=movements&variation=${v.id}`}
-                    className="whitespace-nowrap text-[13px] text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] text-gold hover:underline"
                     aria-label={`History for ${p.name} ${v.size} ${v.colour}`}
                   >
                     History

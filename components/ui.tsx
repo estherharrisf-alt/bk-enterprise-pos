@@ -47,7 +47,7 @@ const VARIANT: Record<Variant, string> = {
     "font-medium border border-paper-border bg-paper text-ink-2 hover:bg-paper-2 disabled:text-ink-muted",
 };
 const SIZE: Record<Size, string> = {
-  sm: "min-h-9 px-3 text-[13px] rounded-lg",
+  sm: "min-h-11 px-3 text-[13px] rounded-lg",
   md: "min-h-11 px-4 text-sm rounded-[10px]",
   lg: "min-h-[52px] px-5 text-[15px] rounded-[10px]",
   xl: "min-h-[60px] px-6 text-[17px] rounded-xl",
@@ -625,7 +625,7 @@ export function TableWrap({
 }) {
   return (
     <div
-      className={cx("overflow-x-auto rounded-xl border border-line-soft", className)}
+      className={cx("relative overflow-x-auto rounded-xl border border-line-soft", className)}
       role={label ? "region" : undefined}
       aria-label={label}
       tabIndex={label ? 0 : undefined}

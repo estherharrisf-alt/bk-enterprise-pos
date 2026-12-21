@@ -124,7 +124,7 @@ function rowsFrom(p: CatalogueProduct): Row[] {
   }));
 }
 
-const cell = "min-h-10 px-2.5 text-sm";
+const cell = "min-h-11 px-2.5 text-sm";
 
 function ProductForm({ product }: { product?: CatalogueProduct }) {
   const { repo, session, settings, can } = useAuthed();
@@ -569,7 +569,7 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
                             <button
                               type="button"
                               onClick={() => setRows((rs) => rs.filter((x) => x.key !== r.key))}
-                              className="min-h-10 rounded-md px-2 text-xs text-muted hover:text-bad"
+                              className="min-h-11 rounded-md px-2 text-xs text-muted hover:text-bad"
                             >
                               Remove
                             </button>

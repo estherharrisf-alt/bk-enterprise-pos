@@ -372,7 +372,7 @@ function Customers() {
                         <button
                           type="button"
                           onClick={() => router.push(`/customers/?id=${c.id}`)}
-                          className="min-h-9 text-left font-semibold text-fg hover:text-gold hover:underline"
+                          className="min-h-11 text-left font-semibold text-fg hover:text-gold hover:underline"
                         >
                           {c.name}
                         </button>

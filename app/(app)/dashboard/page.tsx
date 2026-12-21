@@ -308,7 +308,7 @@ export default function DashboardPage() {
                 type="button"
                 aria-pressed={showTable}
                 onClick={() => setShowTable((v) => !v)}
-                className="min-h-9 rounded-md px-2 text-[13px] text-gold underline-offset-2 hover:underline"
+                className="min-h-11 rounded-md px-2 text-[13px] text-gold underline-offset-2 hover:underline"
               >
                 {showTable ? "Show chart" : "Show as table"}
               </button>
@@ -349,7 +349,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Needs attention · reorder soon</h2>
             <Link
               href="/stock/?status=reorder"
-              className="min-h-9 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-gold hover:underline"
             >
               View all {m.reorder.length}
             </Link>
@@ -395,7 +395,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Cash &amp; wallet balances</h2>
             <Link
               href="/accounts/"
-              className="min-h-9 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-gold hover:underline"
             >
               Accounts
             </Link>
@@ -414,7 +414,10 @@ export default function DashboardPage() {
           <dl className="m-0 flex flex-col gap-1.5 border-t border-line-soft pt-3 text-[13px]">
             <div className="flex justify-between gap-3">
               <dt>
-                <Link href="/customers/" className="text-muted hover:text-fg hover:underline">
+                <Link
+                  href="/customers/"
+                  className="inline-flex min-h-11 items-center text-muted hover:text-fg hover:underline"
+                >
                   Owed by customers (credit)
                 </Link>
               </dt>
@@ -424,7 +427,10 @@ export default function DashboardPage() {
             </div>
             <div className="flex justify-between gap-3">
               <dt>
-                <Link href="/suppliers/" className="text-muted hover:text-fg hover:underline">
+                <Link
+                  href="/suppliers/"
+                  className="inline-flex min-h-11 items-center text-muted hover:text-fg hover:underline"
+                >
                   Owed to suppliers
                 </Link>
               </dt>
@@ -442,7 +448,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Recent sales</h2>
             <Link
               href="/sales/"
-              className="min-h-9 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-gold hover:underline"
             >
               Open sales history
             </Link>
@@ -469,7 +475,7 @@ export default function DashboardPage() {
                     <td className="whitespace-nowrap font-semibold">
                       <Link
                         href={`/sales/receipt/?id=${s.id}`}
-                        className="text-fg hover:text-gold hover:underline"
+                        className="inline-flex min-h-11 items-center text-fg hover:text-gold hover:underline"
                       >
                         {shortReceiptNo(s.receiptNo)}
                       </Link>
@@ -498,7 +504,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Profit &amp; loss · {words.now}</h2>
             <Link
               href="/reports/?kind=profit"
-              className="min-h-9 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-gold hover:underline"
             >
               Report
             </Link>

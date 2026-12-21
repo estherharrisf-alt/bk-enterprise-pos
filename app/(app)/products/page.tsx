@@ -134,7 +134,7 @@ export default function ProductsPage() {
                 <td className="font-semibold">
                   <Link
                     href={`/products/edit/?id=${p.id}`}
-                    className="text-fg hover:text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center text-fg hover:text-gold hover:underline"
                   >
                     {p.name}
                   </Link>

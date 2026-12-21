@@ -1,36 +1,162 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BK's Perfect Fit Collections — inventory & point of sale (demo)
 
-## Getting Started
+_Look Good. Feel Good. Be Perfect._ · Mechlin Street, around Aminata Gas Station, Monrovia · 0770764365 / 0881131915
 
-First, run the development server:
+A clickable, front-end-only demo of the shop's inventory and point-of-sale system. It runs
+entirely in the browser: there is no backend and no network call at runtime. Every screen
+reads and writes sample data kept in the browser's `localStorage`, so work survives a
+refresh. **Reset demo** (in the demo banner) puts the sample data back.
+
+> **This is a demo with sample data.** Customer names, supplier names, phone numbers other
+> than the shop's own, stock levels and sales figures are invented for the demo.
+> Mobile money and card payments are recorded as references only; nothing is ever charged.
+
+## Demo users
+
+All demo users have the PIN **1234**. These PINs are for the demo only and are **not real
+security**: anyone with the browser can read or change the data. The sign-in screen says so.
+
+| Username | Role        | Starts on | Can do                                                                         |
+| -------- | ----------- | --------- | ------------------------------------------------------------------------------ |
+| bendu    | Owner       | Dashboard | Everything, including settings, exchange rate, staff, audit log, transfers     |
+| grace    | Manager     | Dashboard | Everything except settings and the audit log; discounts up to 20%              |
+| musu     | Cashier     | Sell      | Sell, own sales and shift, look up products, stock and customers; up to 5% off |
+| james    | Storekeeper | Stock     | Products, costs, stock adjustments, receiving purchases; never sells           |
+
+## Running it
+
+Requires Node.js 20 or later.
+
+```bash
+npm install
+```
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. To build the static site and serve it the way it will be deployed:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run preview
+```
 
-## Learn More
+The preview serves `out/` at http://localhost:4173.
 
-To learn more about Next.js, take a look at the following resources:
+| Script              | What it does                                                      |
+| ------------------- | ----------------------------------------------------------------- |
+| `npm run dev`       | Development server                                                |
+| `npm run build`     | Static export to `out/` (`output: "export"`)                      |
+| `npm run preview`   | Serves `out/` on port 4173, with `404.html` for unknown addresses |
+| `npm test`          | Unit tests (Vitest): money, stock, costing, cash-up, repository   |
+| `npm run test:e2e`  | Browser tests (Playwright), including axe accessibility checks    |
+| `npm run lint`      | ESLint                                                            |
+| `npm run typecheck` | TypeScript                                                        |
+| `npm run format`    | Prettier                                                          |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Deploying on Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Import the repository; the defaults work. The build is a static export, so any static host
+(or opening `out/` behind any web server) works the same way.
 
-## Deploy on Vercel
+## Screens
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Sign in** — username and PIN, with demo-user shortcuts.
+- **Sell** — product search and barcode entry, size and colour picker, cart with discounts
+  inside the role's limit, split payments (USD cash, LRD cash, Orange Money, MTN MoMo,
+  card, credit to a named customer), change in the sale currency.
+- **Receipt** — printable 80 mm receipt, `BK-YYYYMMDD-NNNN` numbers (`BK-NNNN` short form).
+- **Cash-up** — open a shift with floats, count USD and LRD at close, a reason is required
+  for any difference, history of shifts.
+- **Dashboard** — net sales, gross profit, stock value, low and out-of-stock, daily sales
+  chart (with a table view), sales by category, reorder list, money balances, amounts owed.
+- **Sales**, **Returns** (inspection then approve or reject), **Customers** (credit ledger
+  and payments), **Products** (size × colour variations, each with its own USD and LRD price),
+  **Stock** (levels, movement ledger, adjustments with reasons), **Purchases** (order,
+  receive in part or in full, pay), **Suppliers**, **Expenses**, **Money** (cash, bank and
+  wallet accounts, transfers), **Reports** (CSV download), **Settings**, **Audit log**.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How it is built
+
+- **Next.js App Router, TypeScript, Tailwind CSS**, exported as a static site. Detail views
+  use query parameters (`/customers/?id=…`) so every page can be pre-rendered.
+- **`lib/types`** — the data model.
+- **`lib/domain`** — pure functions with no I/O: money arithmetic, sale totals and change,
+  weighted average cost, stock on hand, cash-up expected amounts, permissions, dashboard
+  metrics and reports. These carry the unit tests.
+- **`lib/data/repository.ts`** — the `Repository` interface. Every method returns a
+  Promise, so a server-backed implementation can replace it without touching the screens.
+- **`lib/data/local-repository.ts`** — the `localStorage` implementation. Each write
+  reads the store, applies the change to a copy and saves once, so a write either happens in
+  full or not at all. Permissions are checked here as well as in the UI.
+- **`lib/data/seed.ts`** — 45 days of sample trading, generated from fixed values so it is
+  the same every time it is reset.
+- **Components never touch `localStorage`**; they call the repository through
+  `lib/state/app-state.tsx`.
+
+### Money
+
+- Amounts are **integers in minor units**, never floating point: US cents for USD and
+  whole Liberian dollars for LRD.
+- Exchange rates are stored in hundredths (`18500` means L$185.00 for $1). Conversions
+  round exactly, half away from zero.
+- Every product variation has its **own USD price and its own LRD price**; LRD prices are
+  not calculated from the rate at the till.
+- Each sale, payment and expense stores the rate in force when it was recorded. Totals that
+  mix currencies (the dashboard, reports) convert each record at its own rate. The dashboard
+  shows USD by default, with an LRD switch.
+
+### Ledgers
+
+Balances are never stored as editable numbers. They are sums of ledger rows:
+
+- **stock on hand** = sum of stock movements (opening, sale, return, purchase receipt,
+  adjustment, supplier return);
+- **cash, bank and wallet balances** = sum of account entries;
+- **customer balance** (in LRD) = sum of customer entries (credit sales, payments, return
+  credit);
+- **supplier balance** = opening balance + value of goods received − payments.
+
+### Swapping in a real backend (e.g. Supabase)
+
+1. Write a class that implements `Repository` against the database, keeping the same
+   method names and error type (`DomainError` with a user-facing message).
+2. Move the permission checks and the multi-row writes (`recordSale`, `receivePurchase`,
+   `decideReturn`, `closeShift`, …) into database functions or transactions; the current
+   `LocalRepository` shows the exact rows each one writes.
+3. Replace PIN sign-in with real authentication, and enforce roles with row-level security.
+4. Return the new class from `getRepository()` in `lib/data/index.ts`. The screens do not
+   change.
+5. Remove the demo banner, the demo-user shortcuts and **Reset demo**.
+
+## Decisions, assumptions and open items
+
+Decisions taken where the brief or the mock-up left a choice:
+
+- The mock-up's "Shop server connected" status was replaced with honest text: the demo
+  works offline and keeps data on this device.
+- Discount limits: cashier 5%, manager 20%, owner unlimited (changeable in Settings).
+- Credit sales: any selling role, named customer only, within that customer's credit limit.
+  Customer credit is kept in LRD.
+- Storekeepers never appear as sellers and cannot open a till.
+- Purchases from suppliers are recorded in USD.
+- Settings and the audit log are visible to the owner only; the manager has everything else.
+- A storekeeper can edit products and record costs but cannot create new variations,
+  because a new variation needs prices and price changes need the price permission.
+
+Placeholders that need real information before this is used:
+
+- **Return policy** on the receipt shows `[RETURN POLICY]`.
+- **Supplier and customer phone numbers** are placeholders (`0770 000 101` style). Only
+  the shop's own numbers are real.
+- **Supplier names, customers, prices, costs and stock** are sample data.
+
+## Accessibility
+
+Colours meet WCAG AA contrast on the black, gold and white palette; touch targets are at
+least 44 px; charts have keyboard focus and a table view; the browser tests run axe
+(WCAG 2.1 A/AA) on every screen. Layouts are checked at desktop and tablet (820 px) widths.
