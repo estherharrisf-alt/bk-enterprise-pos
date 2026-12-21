@@ -348,7 +348,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-base font-semibold">Needs attention · reorder soon</h2>
             <Link
-              href="/stock/?status=low"
+              href="/stock/?status=reorder"
               className="min-h-9 content-center text-[13px] text-gold hover:underline"
             >
               View all {m.reorder.length}

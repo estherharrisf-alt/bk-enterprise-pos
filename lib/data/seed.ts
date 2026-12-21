@@ -29,7 +29,7 @@ import * as ops from "./ops";
 import type { Ctx } from "./ops";
 
 /** Bump when the shape of StoreData or the seed changes; stored data is then reseeded. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const HISTORY_DAYS = 45;
 /** Unit costs in the table are ex-works; landed cost in Monrovia is about 30% higher. */
@@ -1149,7 +1149,9 @@ export function createSeed(now: Date, seed = 20261221): StoreData {
         const pct = p.pay[1];
         on(at(day, 16, 0), () => {
           const purchase = d.purchases.find((x) => x.id === purchaseIds.get(p.ref))!;
-          const amount = Math.floor((ops.purchasePayableUsd(purchase) * pct) / 100 / 100) * 100;
+          // Paid in full, or a part payment in whole dollars.
+          const payable = ops.purchasePayableUsd(purchase);
+          const amount = pct === 100 ? payable : Math.floor((payable * pct) / 100 / 100) * 100;
           ops.paySupplier(d, ctxAt(owner, at(day, 16, 0)), {
             supplierId: supplierByName(p.supplier).id,
             purchaseId: purchase.id,

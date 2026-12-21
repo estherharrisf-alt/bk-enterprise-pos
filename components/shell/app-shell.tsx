@@ -29,8 +29,9 @@ function Brand({ compact }: { compact?: boolean }) {
       <div>
         <div
           className={cx(
-            "font-display font-bold leading-[1.1] text-gold",
+            "font-display font-bold text-gold",
             compact ? "text-lg" : "text-[22px]",
+            "leading-[1.1]",
           )}
         >
           BK&apos;s Perfect Fit

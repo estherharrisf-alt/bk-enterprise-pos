@@ -1,11 +1,244 @@
 "use client";
 
-import { PageHeader } from "@/components/ui";
+import { useId, useState } from "react";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import type { SupplierView } from "@/lib/data/views";
+import { formatMoney } from "@/lib/domain/money";
+import { formatDateTime } from "@/lib/domain/time";
+import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { PayDialog } from "@/components/pay-supplier-dialog";
+import {
+  Button,
+  Dialog,
+  Empty,
+  ErrorNote,
+  Field,
+  Loading,
+  PageHeader,
+  Panel,
+  PanelTitle,
+  TableWrap,
+  TextInput,
+  errorMessage,
+  useToast,
+} from "@/components/ui";
 
-export default function Page() {
+function SupplierDialog({ supplier, onClose }: { supplier?: SupplierView; onClose: () => void }) {
+  const { repo, session } = useAuthed();
+  const toast = useToast();
+  const ids = { name: useId(), contact: useId(), phone: useId() };
+  const [name, setName] = useState(supplier?.name ?? "");
+  const [contactName, setContact] = useState(supplier?.contactName ?? "");
+  const [phone, setPhone] = useState(supplier?.phone ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    setError(null);
+    try {
+      await repo.saveSupplier(session, { id: supplier?.id, name, contactName, phone });
+      toast.ok(supplier ? "Supplier updated." : `${name} added.`);
+      onClose();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <div className="p-6">
-      <PageHeader title="Suppliers" />
+    <Dialog
+      open
+      onClose={onClose}
+      title={supplier ? `Edit ${supplier.name}` : "New supplier"}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="gold" busy={busy} onClick={save}>
+            Save supplier
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <Field label="Business name" htmlFor={ids.name}>
+          <TextInput id={ids.name} value={name} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label="Contact person" htmlFor={ids.contact}>
+          <TextInput
+            id={ids.contact}
+            value={contactName}
+            onChange={(e) => setContact(e.target.value)}
+          />
+        </Field>
+        <Field label="Phone" htmlFor={ids.phone}>
+          <TextInput
+            id={ids.phone}
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </Field>
+        {error && <ErrorNote error={error} />}
+      </div>
+    </Dialog>
+  );
+}
+
+export default function SuppliersPage() {
+  const { can } = useAuthed();
+  const suppliers = useQuery((r, s) => r.listSuppliers(s), []);
+  const payments = useQuery((r, s) => r.listSupplierPayments(s), []);
+  const [editing, setEditing] = useState<SupplierView | "new" | null>(null);
+  const [paying, setPaying] = useState<SupplierView | null>(null);
+
+  const owed = (suppliers.data ?? []).reduce((a, s) => a + Math.max(0, s.balanceUsd), 0);
+
+  return (
+    <div className="flex flex-col gap-6 p-4 sm:p-8">
+      <PageHeader
+        title="Suppliers"
+        subtitle={`Balances are in USD. Total owed: ${formatMoney(owed, "USD")}.`}
+        actions={
+          can("suppliers.manage") && (
+            <Button variant="gold" onClick={() => setEditing("new")}>
+              <Plus className="size-4" aria-hidden />
+              New supplier
+            </Button>
+          )
+        }
+      />
+      {suppliers.error ? (
+        <ErrorNote error={suppliers.error} onRetry={suppliers.reload} />
+      ) : !suppliers.data ? (
+        <Loading />
+      ) : suppliers.data.length === 0 ? (
+        <Empty title="No suppliers yet" />
+      ) : (
+        <TableWrap label="Suppliers">
+          <thead>
+            <tr>
+              <th scope="col">Supplier</th>
+              <th scope="col">Contact</th>
+              <th scope="col">Phone</th>
+              <th scope="col" className="text-right">
+                Purchases
+              </th>
+              <th scope="col" className="text-right">
+                Owed
+              </th>
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {suppliers.data.map((s) => (
+              <tr key={s.id}>
+                <td className="font-semibold text-fg">{s.name}</td>
+                <td>{s.contactName}</td>
+                <td className="whitespace-nowrap">
+                  <a href={`tel:${s.phone}`} className="hover:text-gold hover:underline">
+                    {s.phone}
+                  </a>
+                </td>
+                <td className="text-right tabular-nums">
+                  {s.purchaseCount}
+                  {s.openPurchases > 0 && (
+                    <span className="block text-xs text-warn">{s.openPurchases} open</span>
+                  )}
+                </td>
+                <td
+                  className={`text-right font-semibold tabular-nums ${s.balanceUsd > 0 ? "text-warn" : ""}`}
+                >
+                  {formatMoney(s.balanceUsd, "USD")}
+                </td>
+                <td>
+                  <div className="flex justify-end gap-2">
+                    {can("purchases.pay") && s.balanceUsd > 0 && (
+                      <Button variant="outline-gold" size="sm" onClick={() => setPaying(s)}>
+                        Pay
+                      </Button>
+                    )}
+                    {can("suppliers.manage") && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditing(s)}
+                        aria-label={`Edit ${s.name}`}
+                      >
+                        Edit
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      )}
+
+      <Panel>
+        <PanelTitle
+          action={
+            <Link href="/purchases/" className="text-[13px] text-gold hover:underline">
+              Purchases
+            </Link>
+          }
+        >
+          Payments to suppliers
+        </PanelTitle>
+        {payments.error ? (
+          <ErrorNote error={payments.error} onRetry={payments.reload} />
+        ) : !payments.data ? (
+          <Loading />
+        ) : payments.data.length === 0 ? (
+          <p className="m-0 text-sm text-muted">No payments yet.</p>
+        ) : (
+          <TableWrap label="Supplier payments">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Supplier</th>
+                <th scope="col">From</th>
+                <th scope="col">Reference</th>
+                <th scope="col" className="text-right">
+                  Amount
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.data.slice(0, 30).map((p) => (
+                <tr key={p.id}>
+                  <td className="whitespace-nowrap text-muted">{formatDateTime(p.timestamp)}</td>
+                  <td className="text-fg">{p.supplierName}</td>
+                  <td>{p.accountName}</td>
+                  <td className="text-muted">{p.reference || "—"}</td>
+                  <td className="text-right tabular-nums">{formatMoney(p.amountUsd, "USD")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        )}
+      </Panel>
+
+      {editing && (
+        <SupplierDialog
+          supplier={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {paying && (
+        <PayDialog
+          supplierId={paying.id}
+          supplierName={paying.name}
+          suggested={paying.balanceUsd}
+          owed={paying.balanceUsd}
+          onClose={() => setPaying(null)}
+        />
+      )}
     </div>
   );
 }

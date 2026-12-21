@@ -4,6 +4,7 @@
  * Shared UI primitives. Every screen uses these so colours, spacing, focus
  * and touch-target sizes stay consistent with the mock-up.
  */
+import { twMerge } from "tailwind-merge";
 import Link from "next/link";
 import {
   createContext,
@@ -22,8 +23,9 @@ import {
 } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 
+/** Join class names; later Tailwind classes win over earlier ones that set the same property. */
 export function cx(...parts: (string | false | null | undefined)[]) {
-  return parts.filter(Boolean).join(" ");
+  return twMerge(parts.filter(Boolean).join(" "));
 }
 
 /* ───────── buttons ───────── */
