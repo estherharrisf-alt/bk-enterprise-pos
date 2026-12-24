@@ -119,8 +119,8 @@ export function AreaChart({
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="var(--color-gold)" stopOpacity="0.32" />
-              <stop offset="1" stopColor="var(--color-gold)" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--color-chart-line)" stopOpacity="0.32" />
+              <stop offset="1" stopColor="var(--color-chart-line)" stopOpacity="0" />
             </linearGradient>
           </defs>
           {ticks.map((t) => (
@@ -143,7 +143,7 @@ export function AreaChart({
               <polyline
                 points={line}
                 fill="none"
-                stroke="var(--color-gold)"
+                stroke="var(--color-chart-line)"
                 strokeWidth="2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
@@ -155,7 +155,7 @@ export function AreaChart({
               cx={x(last)}
               cy={y(points[last].value)}
               r="4.5"
-              fill="var(--color-gold)"
+              fill="var(--color-chart-line)"
               stroke="var(--color-panel)"
               strokeWidth="2"
             />
@@ -174,7 +174,7 @@ export function AreaChart({
                 cx={x(active)}
                 cy={y(a.value)}
                 r="5"
-                fill="var(--color-gold)"
+                fill="var(--color-chart-line)"
                 stroke="var(--color-panel)"
                 strokeWidth="2"
               />

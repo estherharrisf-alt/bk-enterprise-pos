@@ -5,7 +5,7 @@ export const metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <main className="grid min-h-dvh place-items-center bg-ink p-6 text-center">
+    <main className="grid min-h-dvh place-items-center bg-canvas p-6 text-center">
       <div className="flex max-w-md flex-col items-center gap-4">
         <Image
           src="/bk-logo-192.jpg"
@@ -14,7 +14,7 @@ export default function NotFound() {
           height={88}
           className="rounded-full"
         />
-        <h1 className="font-display text-3xl font-bold text-gold">Page not found</h1>
+        <h1 className="font-display text-3xl font-bold text-accent">Page not found</h1>
         <p className="text-muted">That address is not part of the shop system.</p>
         <LinkButton href="/" variant="gold">
           Back to the shop

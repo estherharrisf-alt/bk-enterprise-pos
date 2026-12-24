@@ -52,6 +52,11 @@ export interface Product extends Stamped {
   /** Per-variation reorder level. */
   reorderLevel: number;
   active: boolean;
+  /**
+   * Optional product photo as a small JPEG data URL (resized in the browser).
+   * Without one, screens draw an illustration from the product type and colour.
+   */
+  photo?: string;
 }
 
 export interface ProductVariation extends Stamped {

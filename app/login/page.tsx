@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useApp } from "@/lib/state/app-state";
 import { ROLE_LABEL } from "@/lib/domain/permissions";
 import { HOME } from "@/components/shell/nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { DemoBanner } from "@/components/shell/demo-banner";
 import { Button, Field, TextInput, cx, errorMessage } from "@/components/ui";
 import type { PublicUser } from "@/lib/data/views";
@@ -55,10 +56,13 @@ export default function LoginPage() {
   const name = settings?.name ?? "BK's Perfect Fit Collections";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas">
       <DemoBanner />
       <div className="flex flex-1 flex-wrap">
-        <section className="flex flex-[1_1_520px] flex-col justify-between gap-10 border-line p-8 sm:p-16 lg:border-r">
+        <section
+          data-theme="dark"
+          className="flex flex-[1_1_520px] flex-col justify-between gap-10 border-line bg-ink p-8 text-fg sm:p-16 lg:border-r"
+        >
           <Image
             src="/bk-logo.jpg"
             alt="BK's Perfect Fit Collections logo"
@@ -68,7 +72,7 @@ export default function LoginPage() {
             className="size-40 rounded-full object-cover shadow-[0_0_0_3px_var(--color-gold)] sm:size-60"
           />
           <div className="flex flex-col gap-4">
-            <h1 className="m-0 font-display text-[44px] leading-[1.05] font-bold text-gold sm:text-[64px]">
+            <h1 className="m-0 font-display text-[44px] leading-[1.05] font-bold text-accent sm:text-[64px]">
               {name}
             </h1>
             <p className="m-0 text-xl tracking-[0.04em]">
@@ -84,6 +88,7 @@ export default function LoginPage() {
 
         <section className="flex flex-[1_1_420px] items-center justify-center bg-canvas p-8 sm:p-16">
           <div className="flex w-full max-w-[380px] flex-col gap-5">
+            <ThemeToggle className="justify-end" />
             <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
               <div className="flex flex-col gap-1.5">
                 <h2 className="m-0 text-[28px] font-bold">Sign in</h2>
@@ -136,8 +141,8 @@ export default function LoginPage() {
               Works without internet. All data stays on this device.
             </div>
 
-            <div className="flex flex-col gap-2 rounded-xl border border-gold/30 bg-gold-tint/60 p-4">
-              <h3 className="m-0 text-sm font-semibold text-gold">Try a role</h3>
+            <div className="flex flex-col gap-2 rounded-xl border border-accent/30 bg-gold-tint/60 p-4">
+              <h3 className="m-0 text-sm font-semibold text-accent">Try a role</h3>
               <p className="m-0 text-xs text-muted">
                 Pick a demo user, then enter the PIN shown. Demo PINs only — not real security.
               </p>
@@ -156,7 +161,7 @@ export default function LoginPage() {
                       className={cx(
                         "flex min-h-14 w-full flex-col items-start justify-center rounded-lg border px-3 py-2 text-left transition-colors",
                         username === u.username
-                          ? "border-gold bg-gold-tint"
+                          ? "border-accent bg-gold-tint"
                           : "border-line-strong hover:border-fg-2",
                       )}
                     >

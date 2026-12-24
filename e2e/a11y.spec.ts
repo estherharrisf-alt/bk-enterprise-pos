@@ -26,36 +26,44 @@ const SCREENS: Record<string, string[]> = {
   musu: ["/sell/", "/cash-up/", "/sales/"],
 };
 
-test("login screen has no accessibility violations", async ({ page }) => {
-  await freshStart(page);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`)).toEqual(
-    [],
-  );
-});
-
-for (const [user, paths] of Object.entries(SCREENS)) {
-  test(`${user}'s screens have no accessibility violations`, async ({ page }) => {
-    test.setTimeout(120_000);
-    await freshStart(page);
-    await signIn(page, user);
-    const found: string[] = [];
-    for (const path of paths) {
-      await page.goto(path);
-      await page.waitForLoadState("networkidle");
-      await page.waitForTimeout(300);
+for (const scheme of ["light", "dark"] as const) {
+  test.describe(`${scheme} theme`, () => {
+    // No stored choice, so the app follows the device setting emulated here.
+    test.use({ colorScheme: scheme });
+    test("login screen has no accessibility violations", async ({ page }) => {
+      await freshStart(page);
       const r = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
-      for (const v of r.violations)
-        found.push(
-          `${path} ${v.id} (${v.impact}): ${v.nodes
-            .slice(0, 3)
-            .map((n) => n.target.join(" "))
-            .join(" | ")}`,
-        );
+      expect(
+        r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`),
+      ).toEqual([]);
+    });
+
+    for (const [user, paths] of Object.entries(SCREENS)) {
+      test(`${user}'s screens have no accessibility violations`, async ({ page }) => {
+        test.setTimeout(120_000);
+        await freshStart(page);
+        await signIn(page, user);
+        const found: string[] = [];
+        for (const path of paths) {
+          await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          await page.waitForTimeout(300);
+          const r = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
+            .analyze();
+          for (const v of r.violations)
+            found.push(
+              `${path} ${v.id} (${v.impact}): ${v.nodes
+                .slice(0, 3)
+                .map((n) => n.target.join(" "))
+                .join(" | ")}`,
+            );
+        }
+        expect(found).toEqual([]);
+      });
     }
-    expect(found).toEqual([]);
   });
 }
 

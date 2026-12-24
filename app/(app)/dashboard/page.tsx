@@ -14,6 +14,7 @@ import { ROLE_LABEL } from "@/lib/domain/permissions";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
 import { DateRangeControl, useDateRange, type RangeState } from "@/components/date-range";
 import { AreaChart, Donut } from "@/components/charts";
+import { Thumb, useCatalogueIndex } from "@/components/product-thumb";
 import { ErrorNote, Loading, Panel, Pill, Segmented, TableWrap, cx } from "@/components/ui";
 
 const DAY_MS = 86_400_000;
@@ -74,7 +75,7 @@ function Tile({
         <span
           className={cx(
             "grid size-10 place-items-center rounded-[10px]",
-            warn ? "bg-warn-bg text-warn" : "bg-gold-tint text-gold",
+            warn ? "bg-warn-bg text-warn" : "bg-gold-tint text-accent",
           )}
           aria-hidden
         >
@@ -89,13 +90,6 @@ function Tile({
       </div>
     </div>
   );
-}
-
-function initials(name: string) {
-  const words = name.split(/\s+/).filter(Boolean);
-  return (
-    words.length > 1 ? words[0][0] + words[words.length - 1][0] : name.slice(0, 2)
-  ).toUpperCase();
 }
 
 /** Low/out variations grouped by product and colour, most urgent first. */
@@ -167,6 +161,7 @@ export default function DashboardPage() {
   const dr = useDateRange("month");
   const [currency, setCurrency] = useState<Currency>("USD");
   const [showTable, setShowTable] = useState(false);
+  const pics = useCatalogueIndex();
   const q = useQuery(
     (r, s) => r.getDashboardMetrics(s, dr.range, currency),
     [dr.range.from.getTime(), dr.range.to.getTime(), currency],
@@ -308,7 +303,7 @@ export default function DashboardPage() {
                 type="button"
                 aria-pressed={showTable}
                 onClick={() => setShowTable((v) => !v)}
-                className="min-h-11 rounded-md px-2 text-[13px] text-gold underline-offset-2 hover:underline"
+                className="min-h-11 rounded-md px-2 text-[13px] text-accent underline-offset-2 hover:underline"
               >
                 {showTable ? "Show chart" : "Show as table"}
               </button>
@@ -343,13 +338,43 @@ export default function DashboardPage() {
         </Panel>
       </section>
 
+      {m.topSellers.length > 0 && (
+        <Panel className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="m-0 text-base font-semibold">Best sellers {words.now}</h2>
+            <span className="text-xs text-faint">By units sold · sales net of discounts</span>
+          </div>
+          <ol className="m-0 grid list-none grid-cols-2 gap-3 p-0 lg:grid-cols-4">
+            {m.topSellers.map((t, i) => (
+              <li
+                key={t.productId}
+                className="flex items-center gap-3 rounded-xl border border-line-soft bg-panel-2 p-3"
+              >
+                <div className="relative">
+                  <Thumb index={pics} variationId={t.variationId} className="size-16" />
+                  <span className="absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full bg-gold text-[11px] font-bold text-ink">
+                    {i + 1}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">{t.productName}</div>
+                  <div className="text-xs text-muted tabular-nums">
+                    {t.units} sold · {money(t.sales, cur)}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+      )}
+
       <section className="flex flex-wrap items-stretch gap-4">
         <Panel className="flex min-w-0 flex-[999_1_560px] flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="m-0 text-base font-semibold">Needs attention · reorder soon</h2>
             <Link
               href="/stock/?status=reorder"
-              className="min-h-11 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-accent hover:underline"
             >
               View all {m.reorder.length}
             </Link>
@@ -363,12 +388,12 @@ export default function DashboardPage() {
                   key={g.key}
                   className="flex items-center gap-3.5 border-b border-line-soft py-3 last:border-b-0"
                 >
-                  <span
-                    className="grid size-10 shrink-0 place-items-center rounded-[10px] border border-line bg-canvas text-[11px] font-semibold text-faint"
-                    aria-hidden
-                  >
-                    {initials(g.productName)}
-                  </span>
+                  <Thumb
+                    index={pics}
+                    productId={g.productId}
+                    colour={g.colour}
+                    className="size-12"
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-semibold">
                       {g.productName} · {g.colour}
@@ -380,7 +405,7 @@ export default function DashboardPage() {
                   <Pill tone={g.out > 0 ? "bad" : "warn"}>{g.badge}</Pill>
                   <Link
                     href={`/purchases/?new=1&product=${g.productId}`}
-                    className="inline-flex min-h-11 items-center rounded-lg border border-gold px-3.5 text-[13px] font-semibold text-gold hover:bg-gold-tint"
+                    className="inline-flex min-h-11 items-center rounded-lg border border-accent px-3.5 text-[13px] font-semibold text-accent hover:bg-gold-tint"
                     aria-label={`Reorder ${g.productName} ${g.colour}`}
                   >
                     Reorder
@@ -395,7 +420,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Cash &amp; wallet balances</h2>
             <Link
               href="/accounts/"
-              className="min-h-11 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-accent hover:underline"
             >
               Accounts
             </Link>
@@ -448,7 +473,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Recent sales</h2>
             <Link
               href="/sales/"
-              className="min-h-11 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-accent hover:underline"
             >
               Open sales history
             </Link>
@@ -475,7 +500,7 @@ export default function DashboardPage() {
                     <td className="whitespace-nowrap font-semibold">
                       <Link
                         href={`/sales/receipt/?id=${s.id}`}
-                        className="inline-flex min-h-11 items-center text-fg hover:text-gold hover:underline"
+                        className="inline-flex min-h-11 items-center text-fg hover:text-accent hover:underline"
                       >
                         {shortReceiptNo(s.receiptNo)}
                       </Link>
@@ -504,7 +529,7 @@ export default function DashboardPage() {
             <h2 className="m-0 text-base font-semibold">Profit &amp; loss · {words.now}</h2>
             <Link
               href="/reports/?kind=profit"
-              className="min-h-11 content-center text-[13px] text-gold hover:underline"
+              className="min-h-11 content-center text-[13px] text-accent hover:underline"
             >
               Report
             </Link>

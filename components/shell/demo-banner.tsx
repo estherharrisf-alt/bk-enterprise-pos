@@ -15,7 +15,7 @@ export function DemoBanner() {
   const router = useRouter();
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-gold/30 bg-gold-tint px-4 py-1.5 text-xs text-gold-hover">
+    <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-accent/30 bg-gold-tint px-4 py-1.5 text-xs text-accent-strong">
       <p className="m-0">
         <strong className="font-semibold">Demo</strong> · sample data, no server. Everything you do
         is saved only in this browser.
@@ -24,7 +24,7 @@ export function DemoBanner() {
         type="button"
         disabled={!ready}
         onClick={() => setConfirm(true)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-gold underline-offset-2 hover:underline"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-accent underline-offset-2 hover:underline"
       >
         <RotateCcw className="size-3.5" aria-hidden />
         Reset demo

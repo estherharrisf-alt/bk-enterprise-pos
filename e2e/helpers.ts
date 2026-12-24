@@ -12,7 +12,7 @@ export async function signIn(page: Page, username: string, pin = "1234") {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("PIN").fill(pin);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByText("Signed in as")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
 export async function signOut(page: Page) {

@@ -184,7 +184,10 @@ function CashUpForm({ summary }: { summary: ShiftSummary }) {
 
       <div className="flex flex-wrap items-start gap-6">
         <section aria-label="Counted versus expected" className="min-w-0 flex-[999_1_640px]">
-          <div className="on-paper overflow-x-auto rounded-xl bg-paper text-ink-2">
+          <div
+            data-theme="light"
+            className="on-paper overflow-x-auto rounded-xl bg-paper text-ink-2"
+          >
             <table className="w-full min-w-[620px] text-[15px] [&_td]:border-b [&_td]:border-paper-line [&_td]:px-4 [&_td]:py-3.5 [&_th]:border-b [&_th]:border-paper-line [&_th]:px-4 [&_th]:py-3.5 [&_th]:text-left [&_tbody_tr:last-child_td]:border-0 [&_tbody_tr:last-child_th]:border-0">
               <thead>
                 <tr className="bg-paper-2 text-xs tracking-[0.06em] text-ink-muted uppercase">
@@ -296,7 +299,7 @@ function CashUpForm({ summary }: { summary: ShiftSummary }) {
           </div>
           <div className="flex justify-between border-t border-line-strong pt-3 font-bold">
             <span>Counted LRD</span>
-            <span className="text-gold">{formatMoney(lrdCounted, "LRD")}</span>
+            <span className="text-accent">{formatMoney(lrdCounted, "LRD")}</span>
           </div>
         </section>
       </div>
@@ -361,7 +364,7 @@ function NoteRow({
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
-        className="h-11 w-full rounded-lg border border-line-strong bg-canvas px-3 text-fg outline-none focus:border-gold"
+        className="h-11 w-full rounded-lg border border-line-strong bg-canvas px-3 text-fg outline-none focus:border-accent"
       />
       <span className="text-right">{formatPlain(d * n, "LRD")}</span>
     </>

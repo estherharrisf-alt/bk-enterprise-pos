@@ -247,7 +247,7 @@ export default function AccountsPage() {
           owner &&
           accounts.data && (
             <>
-              <Button variant="outline-gold" onClick={() => setDialog("transfer")}>
+              <Button variant="outline-accent" onClick={() => setDialog("transfer")}>
                 <ArrowLeftRight className="size-4" aria-hidden />
                 Transfer
               </Button>
@@ -273,7 +273,7 @@ export default function AccountsPage() {
               onClick={() => setAccountId(accountId === a.id ? "all" : a.id)}
               className={cx(
                 "flex flex-col gap-1 rounded-2xl border bg-panel p-5 text-left transition-colors",
-                accountId === a.id ? "border-gold" : "border-line-soft hover:border-line-strong",
+                accountId === a.id ? "border-accent" : "border-line-soft hover:border-line-strong",
               )}
             >
               <span className="text-sm text-muted">{a.name}</span>

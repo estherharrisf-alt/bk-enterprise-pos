@@ -112,7 +112,7 @@ export default function AuditPage() {
                 <tr key={a.id}>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(a.timestamp)}</td>
                   <td className="whitespace-nowrap">{a.userName}</td>
-                  <td className="whitespace-nowrap font-mono text-xs text-gold">{a.action}</td>
+                  <td className="whitespace-nowrap font-mono text-xs text-accent">{a.action}</td>
                   <td className="text-fg-2">{a.detail}</td>
                 </tr>
               ))}
@@ -124,7 +124,7 @@ export default function AuditPage() {
               <button
                 type="button"
                 onClick={() => setShown((n) => n + PAGE)}
-                className="min-h-11 rounded-lg border border-line px-4 text-fg hover:border-gold"
+                className="min-h-11 rounded-lg border border-line px-4 text-fg hover:border-accent"
               >
                 Show more
               </button>

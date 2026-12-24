@@ -30,15 +30,16 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 
 /* ───────── buttons ───────── */
 
-type Variant = "gold" | "outline" | "ghost" | "ink" | "white" | "danger" | "outline-gold" | "paper";
+type Variant =
+  "gold" | "outline" | "ghost" | "ink" | "white" | "danger" | "outline-accent" | "paper";
 type Size = "sm" | "md" | "lg" | "xl";
 
 const VARIANT: Record<Variant, string> = {
   gold: "bg-gold text-ink font-bold hover:bg-gold-hover disabled:bg-line-strong disabled:text-faint",
   outline:
     "font-medium border border-line-strong text-fg hover:border-fg-2 hover:bg-raised disabled:text-faint",
-  "outline-gold":
-    "border border-gold text-gold font-semibold hover:bg-gold-tint disabled:border-line disabled:text-faint",
+  "outline-accent":
+    "border border-accent text-accent font-semibold hover:bg-gold-tint disabled:border-line disabled:text-faint",
   ghost: "font-medium text-fg-2 hover:bg-raised disabled:text-faint",
   ink: "bg-ink text-gold font-bold hover:bg-ink-2 disabled:bg-paper-border disabled:text-ink-muted",
   white: "bg-paper text-ink font-bold hover:bg-paper-2 disabled:bg-line disabled:text-faint",
@@ -123,7 +124,7 @@ export function LinkButton({
 
 const inputBase =
   "w-full min-h-11 px-4 rounded-[10px] border text-base outline-none transition-colors placeholder:text-faint";
-const inputDark = "bg-panel border-line-strong text-fg focus:border-gold";
+const inputDark = "bg-panel border-line-strong text-fg focus:border-accent";
 const inputPaper =
   "bg-paper border-paper-border text-ink-2 focus:border-ink-2 placeholder:text-ink-muted";
 
@@ -229,7 +230,7 @@ const PILL_DARK: Record<Tone, string> = {
   warn: "bg-warn-bg text-warn",
   bad: "bg-bad-bg text-bad",
   neutral: "bg-raised text-muted",
-  gold: "bg-gold-tint text-gold",
+  gold: "bg-gold-tint text-accent",
 };
 const PILL_PAPER: Record<Tone, string> = {
   ok: "bg-ok-paper text-ok-ink",
@@ -273,7 +274,10 @@ export function Panel({
   unknown
 >) {
   return (
-    <As className={cx("rounded-2xl border border-line-soft bg-panel p-5", className)} {...rest}>
+    <As
+      className={cx("rounded-2xl border border-line-soft bg-panel p-5 shadow-card", className)}
+      {...rest}
+    >
       {children}
     </As>
   );
@@ -303,7 +307,7 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1.5">
         {eyebrow && (
-          <span className="text-xs uppercase tracking-[0.18em] text-gold">{eyebrow}</span>
+          <span className="text-xs uppercase tracking-[0.18em] text-accent">{eyebrow}</span>
         )}
         <h1 className="m-0 text-[28px] font-bold leading-tight sm:text-[32px]">{title}</h1>
         {subtitle && <p className="m-0 text-sm text-muted">{subtitle}</p>}
@@ -318,7 +322,7 @@ export function PageHeader({
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
     <div role="status" className="flex items-center gap-3 p-6 text-sm text-muted">
-      <Loader2 className="size-5 animate-spin text-gold" aria-hidden />
+      <Loader2 className="size-5 animate-spin text-accent" aria-hidden />
       {label}
     </div>
   );
@@ -444,6 +448,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
+      data-theme={tone === "dark" ? undefined : "light"}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

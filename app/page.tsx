@@ -15,7 +15,7 @@ export default function Home() {
     router.replace(user ? HOME[user.role] : "/login");
   }, [ready, user, router]);
   return (
-    <main className="grid min-h-dvh place-items-center bg-ink">
+    <main className="grid min-h-dvh place-items-center bg-canvas">
       <Loading label="Opening the shop…" />
     </main>
   );

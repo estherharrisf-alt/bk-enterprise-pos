@@ -567,8 +567,14 @@ export interface ProductInput {
   description?: string;
   reorderLevel: number;
   active: boolean;
+  /** Leave out to keep the current photo; null removes it. */
+  photo?: string | null;
   variations: VariationInput[];
 }
+
+/** Largest photo accepted, as data-URL characters (about 225 KB of image). */
+export const MAX_PHOTO_CHARS = 300_000;
+const PHOTO_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
 
 export function saveProduct(d: StoreData, ctx: Ctx, input: ProductInput): Product {
   guard(ctx, "products.edit");
@@ -645,6 +651,16 @@ export function saveProduct(d: StoreData, ctx: Ctx, input: ProductInput): Produc
     active: input.active,
     updatedAt: ctx.now,
   });
+  let photoChange: string | undefined;
+  if (input.photo === null) {
+    if (product.photo) photoChange = "photo removed";
+    delete product.photo;
+  } else if (input.photo !== undefined && input.photo !== product.photo) {
+    if (input.photo.length > MAX_PHOTO_CHARS || !PHOTO_RE.test(input.photo))
+      throw new DomainError("That photo could not be used. Choose a JPEG or PNG picture.");
+    product.photo = input.photo;
+    photoChange = "photo updated";
+  }
   if (!existing) d.products.push(product);
 
   const changes: string[] = [];
@@ -694,6 +710,7 @@ export function saveProduct(d: StoreData, ctx: Ctx, input: ProductInput): Produc
       });
     }
   }
+  if (photoChange) changes.push(photoChange);
   audit(
     d,
     ctx,

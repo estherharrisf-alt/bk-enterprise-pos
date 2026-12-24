@@ -10,6 +10,7 @@ import { METHOD_LABEL, formatMoney, methodCurrency, roundDiv } from "@/lib/domai
 import { shortReceiptNo } from "@/lib/domain/sale";
 import { addDays, formatDateTime, startOfDay } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Thumb, useCatalogueIndex } from "@/components/product-thumb";
 import {
   Button,
   Dialog,
@@ -45,6 +46,7 @@ function NewReturn({ sale, onDone }: { sale: SaleView; onDone: () => void }) {
   const { repo, session } = useAuthed();
   const toast = useToast();
   const customers = useQuery((r, s) => r.listCustomers(s), []);
+  const pics = useCatalogueIndex();
   const ids = { reason: useId(), method: useId(), cust: useId() };
   const [qty, setQty] = useState<Record<ID, number>>({});
   const [reason, setReason] = useState("");
@@ -93,7 +95,7 @@ function NewReturn({ sale, onDone }: { sale: SaleView; onDone: () => void }) {
           action={
             <Link
               href={`/sales/receipt/?id=${sale.id}`}
-              className="inline-flex min-h-11 items-center text-[13px] text-gold hover:underline"
+              className="inline-flex min-h-11 items-center text-[13px] text-accent hover:underline"
             >
               View receipt
             </Link>
@@ -128,9 +130,14 @@ function NewReturn({ sale, onDone }: { sale: SaleView; onDone: () => void }) {
               return (
                 <tr key={i.id}>
                   <td>
-                    <span className="font-semibold text-fg">{i.productName}</span>
-                    <span className="block text-xs text-faint">
-                      {i.size} · {i.colour} · {formatMoney(i.unitPrice, sale.saleCurrency)} each
+                    <span className="flex items-center gap-3">
+                      <Thumb index={pics} variationId={i.variationId} className="size-11" />
+                      <span>
+                        <span className="font-semibold text-fg">{i.productName}</span>
+                        <span className="block text-xs text-faint">
+                          {i.size} · {i.colour} · {formatMoney(i.unitPrice, sale.saleCurrency)} each
+                        </span>
+                      </span>
                     </span>
                   </td>
                   <td className="text-right tabular-nums">{i.qty}</td>
@@ -449,7 +456,7 @@ function ReturnsList() {
                 <td className="whitespace-nowrap">
                   <Link
                     href={`/sales/receipt/?id=${r.saleId}`}
-                    className="inline-flex min-h-11 items-center text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center text-accent hover:underline"
                   >
                     {shortReceiptNo(r.receiptNo)}
                   </Link>
@@ -484,7 +491,7 @@ function ReturnsList() {
                 </td>
                 <td>
                   {r.status === "pending" && can("returns.approve") && (
-                    <Button variant="outline-gold" size="sm" onClick={() => setDeciding(r)}>
+                    <Button variant="outline-accent" size="sm" onClick={() => setDeciding(r)}>
                       Inspect
                     </Button>
                   )}

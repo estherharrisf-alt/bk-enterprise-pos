@@ -11,6 +11,7 @@ import { formatMoney } from "@/lib/domain/money";
 import { formatDateTime } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
+import { ProductPicture } from "@/components/product-art";
 import { VariationPicker } from "@/components/variation-picker";
 import {
   Button,
@@ -144,7 +145,18 @@ function Levels({
           <tbody>
             {rows.map(({ p, v }) => (
               <tr key={v.id}>
-                <td className="whitespace-nowrap font-semibold text-fg">{p.name}</td>
+                <td className="font-semibold whitespace-nowrap text-fg">
+                  <span className="flex items-center gap-3">
+                    <ProductPicture
+                      product={p}
+                      colour={v.colourHex}
+                      colourName={v.colour}
+                      className="size-10"
+                      rounded="rounded-lg"
+                    />
+                    {p.name}
+                  </span>
+                </td>
                 <td className="whitespace-nowrap">{v.size}</td>
                 <td className="whitespace-nowrap">
                   <span className="inline-flex items-center gap-2">
@@ -176,7 +188,7 @@ function Levels({
                 <td>
                   <Link
                     href={`/stock/?tab=movements&variation=${v.id}`}
-                    className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center whitespace-nowrap text-[13px] text-accent hover:underline"
                     aria-label={`History for ${p.name} ${v.size} ${v.colour}`}
                   >
                     History

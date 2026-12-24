@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { freshStart, signIn, watchErrors } from "./helpers";
+import { freshStart, signIn, signOut, watchErrors } from "./helpers";
 
 async function pickVariation(page: Page, product: RegExp, option: string) {
   const productSelect = page.getByLabel("Product", { exact: true });
@@ -165,4 +165,48 @@ test("customer pays off credit", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Account summary" })).toContainText(
     "Owes the shopL$0",
   );
+});
+
+test("a product photo is resized, saved, and shown on products and the sell screen", async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await signIn(page, "grace");
+  await page.goto("/products/");
+  await page.getByRole("link", { name: "Baseball Cap" }).click();
+  await expect(page.getByRole("img", { name: "Illustration of Baseball Cap" })).toBeVisible();
+
+  // A real 80×60 PNG drawn by the browser; the app crops and re-encodes it as a 600px JPEG.
+  const png = Buffer.from(
+    await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 80;
+      c.height = 60;
+      const x = c.getContext("2d")!;
+      x.fillStyle = "#c0392b";
+      x.fillRect(0, 0, 80, 60);
+      return c.toDataURL("image/png").split(",")[1];
+    }),
+    "base64",
+  );
+  await page.getByLabel("Add photo").setInputFiles({
+    name: "cap.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(page.getByText("New photo ready. Save to keep it.")).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("img", { name: "Photo of Baseball Cap" })).toBeVisible();
+
+  await page.goto("/products/");
+  const card = page.getByRole("article").filter({ hasText: "Baseball Cap" });
+  await expect(card.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
+
+  // The cashier has the open till shift, so the sell screen shows products.
+  await signOut(page);
+  await signIn(page, "musu");
+  await page.goto("/sell/");
+  const tile = page.getByRole("button", { name: /Baseball Cap/ });
+  await expect(tile.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
 });

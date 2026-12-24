@@ -274,7 +274,7 @@ function RulesSection() {
           type="checkbox"
           checked={oversell}
           onChange={(e) => setOversell(e.target.checked)}
-          className="mt-0.5 size-5 accent-[var(--color-gold)]"
+          className="mt-0.5 size-5 accent-[var(--color-accent)]"
         />
         <span className="text-sm">
           <span className="font-semibold">Allow selling more than the stock on record</span>
@@ -486,7 +486,7 @@ function CategoriesSection() {
           <TextInput id={id} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Button
-          variant="outline-gold"
+          variant="outline-accent"
           busy={s.busy}
           onClick={async () => {
             if (

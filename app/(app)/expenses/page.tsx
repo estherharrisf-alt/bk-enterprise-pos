@@ -190,7 +190,7 @@ export default function ExpensesPage() {
                       type="button"
                       aria-pressed={cat === c}
                       onClick={() => setCat(cat === c ? "all" : (c as ExpenseCategory))}
-                      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left ${cat === c ? "bg-gold-tint text-gold" : "hover:bg-raised"}`}
+                      className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left ${cat === c ? "bg-gold-tint text-accent" : "hover:bg-raised"}`}
                     >
                       <span>
                         {c} <span className="text-xs text-faint">· {r.n}</span>

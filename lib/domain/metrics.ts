@@ -276,6 +276,7 @@ export interface DashboardMetrics {
   daily: DailyPoint[];
   categories: CategorySlice[];
   reorder: ReorderItem[];
+  topSellers: TopSeller[];
   recentSales: {
     id: ID;
     receiptNo: string;
@@ -290,6 +291,53 @@ export interface DashboardMetrics {
   accounts: { id: ID; name: string; currency: Currency; balance: Minor }[];
   owedByCustomersLrd: Minor;
   owedToSuppliersUsd: Minor;
+}
+
+export interface TopSeller {
+  productId: ID;
+  productName: string;
+  /** The variation sold most, used to picture the product in that colour. */
+  variationId: ID;
+  units: number;
+  /** Net of line discounts, each sale converted at its own rate. */
+  sales: Minor;
+}
+
+/** Best-selling products in the range, by units sold. */
+function topSellers(d: StoreData, range: DateRange, currency: Currency, n = 4): TopSeller[] {
+  const productOf = new Map(d.variations.map((v) => [v.id, v.productId]));
+  const rows = new Map<ID, TopSeller & { byVariation: Map<ID, number> }>();
+  for (const s of d.sales) {
+    if (!inRange(s.timestamp, range)) continue;
+    for (const i of s.items) {
+      const productId = productOf.get(i.variationId);
+      if (!productId) continue;
+      const row = rows.get(productId) ?? {
+        productId,
+        productName: i.productName,
+        variationId: i.variationId,
+        units: 0,
+        sales: 0,
+        byVariation: new Map<ID, number>(),
+      };
+      row.units += i.qty;
+      row.sales += convert(
+        i.unitPrice * i.qty - i.discount,
+        s.saleCurrency,
+        currency,
+        s.exchangeRate,
+      );
+      row.byVariation.set(i.variationId, (row.byVariation.get(i.variationId) ?? 0) + i.qty);
+      rows.set(productId, row);
+    }
+  }
+  return [...rows.values()]
+    .sort((a, b) => b.units - a.units || b.sales - a.sales)
+    .slice(0, n)
+    .map(({ byVariation, ...r }) => ({
+      ...r,
+      variationId: [...byVariation].sort((a, b) => b[1] - a[1])[0][0],
+    }));
 }
 
 export function paymentLabel(methods: PaymentMethod[], customerName?: string): string {
@@ -362,6 +410,7 @@ export function dashboardMetrics(
     daily: dailySeries(d, range.to, 30, currency),
     categories: categoryMix(d, range, currency),
     reorder: reorderList(d),
+    topSellers: topSellers(d, range, currency),
     recentSales: recent,
     accounts: d.accounts.map((a) => ({
       id: a.id,

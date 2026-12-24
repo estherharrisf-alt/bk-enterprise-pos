@@ -597,3 +597,72 @@ async function findVariationIn(r: LocalRepository, s: Session, sku: string) {
     for (const v of p.variations) if (v.sku === sku) return v;
   throw new Error(sku);
 }
+
+describe("product photos", () => {
+  const PNG =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+  async function inputFor(s: Session, name: string) {
+    const p = (await repo.listCatalogue(s)).find((x) => x.name === name)!;
+    return {
+      p,
+      input: {
+        id: p.id,
+        name: p.name,
+        sku: p.sku,
+        categoryId: p.categoryId,
+        reorderLevel: p.reorderLevel,
+        active: p.active,
+        variations: p.variations.map((v) => ({
+          id: v.id,
+          size: v.size,
+          colour: v.colour,
+          colourHex: v.colourHex,
+          sku: v.sku,
+          barcode: v.barcode,
+          priceUsd: v.priceUsd,
+          priceLrd: v.priceLrd,
+          active: v.active,
+        })),
+      },
+    };
+  }
+
+  it("sets, keeps and removes a photo, and refuses anything that is not a small image", async () => {
+    const { input } = await inputFor(manager, "Baseball Cap");
+    await repo.saveProduct(manager, { ...input, photo: PNG });
+    expect((await inputFor(manager, "Baseball Cap")).p.photo).toBe(PNG);
+
+    // Leaving photo out keeps it.
+    await repo.saveProduct(manager, { ...input, description: "Adjustable strap" });
+    expect((await inputFor(manager, "Baseball Cap")).p.photo).toBe(PNG);
+
+    await expect(
+      repo.saveProduct(manager, { ...input, photo: "javascript:alert(1)" }),
+    ).rejects.toThrow(/photo/);
+    await expect(
+      repo.saveProduct(manager, { ...input, photo: `${PNG}${"A".repeat(300_000)}` }),
+    ).rejects.toThrow(/photo/);
+
+    await repo.saveProduct(manager, { ...input, photo: null });
+    expect((await inputFor(manager, "Baseball Cap")).p.photo).toBeUndefined();
+
+    const log = await repo.listAudit(owner);
+    expect(log.some((e) => e.detail.includes("photo updated"))).toBe(true);
+    expect(log.some((e) => e.detail.includes("photo removed"))).toBe(true);
+  });
+});
+
+describe("top sellers", () => {
+  it("ranks products by units sold in the range, matching a recount of the sales", async () => {
+    const range = { from: new Date("2026-12-01T00:00:00Z"), to: new Date("2026-12-22T00:00:00Z") };
+    const m = await repo.getDashboardMetrics(owner, range, "USD");
+    expect(m.topSellers.length).toBe(4);
+    const units = new Map<string, number>();
+    for (const s of await repo.listSales(owner, { range }))
+      for (const i of s.items) units.set(i.productName, (units.get(i.productName) ?? 0) + i.qty);
+    const recount = [...units.values()].sort((a, b) => b - a).slice(0, 4);
+    expect(m.topSellers.map((t) => t.units)).toEqual(recount);
+    for (const t of m.topSellers) expect(units.get(t.productName)).toBe(t.units);
+  });
+});

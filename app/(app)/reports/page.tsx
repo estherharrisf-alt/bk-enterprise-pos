@@ -171,7 +171,7 @@ function Reports() {
                   { value: "LRD", label: "LRD" },
                 ]}
               />
-              <Button variant="outline-gold" onClick={download} disabled={!q.data}>
+              <Button variant="outline-accent" onClick={download} disabled={!q.data}>
                 <Download className="size-4" aria-hidden />
                 Download CSV
               </Button>
@@ -194,7 +194,7 @@ function Reports() {
           )}
           <p className="m-0 text-xs text-faint">
             Need the totals at a glance? See the{" "}
-            <Link href="/dashboard/" className="text-gold underline underline-offset-2">
+            <Link href="/dashboard/" className="text-accent underline underline-offset-2">
               overview
             </Link>
             .

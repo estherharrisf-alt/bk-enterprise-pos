@@ -5,7 +5,8 @@ import type { Category } from "@/lib/types";
 import type { CatalogueProduct, VariationView } from "@/lib/data/views";
 import { formatMoney } from "@/lib/domain/money";
 import { Button, Empty, cx } from "@/components/ui";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { ProductPicture } from "@/components/product-art";
 
 interface BrowserProps {
   catalogue: CatalogueProduct[];
@@ -129,7 +130,7 @@ export function ProductBrowser({
               setScanNote(null);
             }}
             onKeyDown={onSearchKey}
-            className="h-[52px] w-full rounded-[10px] border border-gold bg-panel pr-4 pl-12 text-base text-fg outline-none placeholder:text-faint"
+            className="h-[52px] w-full rounded-[10px] border border-accent bg-panel pr-4 pl-12 text-base text-fg outline-none placeholder:text-faint"
           />
         </div>
         <p aria-live="polite" className="m-0 min-h-4 text-xs text-muted">
@@ -147,8 +148,8 @@ export function ProductBrowser({
             className={cx(
               chipBase,
               category === c.id
-                ? "bg-paper font-semibold text-ink"
-                : "border border-line-strong text-fg-2 hover:border-fg-2",
+                ? "bg-fg font-semibold text-canvas"
+                : "border border-line bg-panel text-fg-2 hover:border-line-strong",
             )}
           >
             {c.name}
@@ -160,7 +161,7 @@ export function ProductBrowser({
         <Empty title="No products match">Try another name, SKU or category.</Empty>
       ) : (
         <ul
-          className="m-0 grid max-h-[440px] list-none grid-cols-2 gap-3 overflow-y-auto p-0 pr-1 xl:grid-cols-3"
+          className="m-0 grid max-h-[560px] list-none grid-cols-2 gap-3 overflow-y-auto p-0 pr-1 sm:grid-cols-3"
           aria-label="Product results"
         >
           {products.map((p) => {
@@ -170,6 +171,7 @@ export function ProductBrowser({
             const out = stock <= 0;
             const on = p.id === selectedId;
             const priceV = p.variations.find((v) => v.active)!;
+            const shown = p.variations.find((v) => v.active && v.stock > 0) ?? priceV;
             return (
               <li key={p.id}>
                 <button
@@ -177,24 +179,48 @@ export function ProductBrowser({
                   aria-pressed={on}
                   onClick={() => select(p)}
                   className={cx(
-                    "flex h-full w-full flex-col gap-1 rounded-xl p-4 text-left transition-colors",
+                    "group flex h-full w-full flex-col overflow-hidden rounded-xl text-left shadow-card transition-[border-color,box-shadow]",
                     on
-                      ? "border-2 border-gold bg-gold-tint"
-                      : "border border-line bg-panel hover:border-line-strong",
-                    out && !on && "text-faint",
+                      ? "border-2 border-accent bg-gold-tint"
+                      : "border border-line-soft bg-panel hover:shadow-card-hover",
                   )}
                 >
-                  <span className="text-[15px] font-semibold">{p.name}</span>
-                  {out ? (
-                    <span className="text-xs text-warn">Out of stock</span>
-                  ) : (
-                    <span className="text-xs text-muted">
-                      {p.sku} · {p.variations.filter((v) => v.active).length} variations · {stock}{" "}
-                      in stock
+                  <ProductPicture
+                    product={p}
+                    colour={shown.colourHex}
+                    colourName={shown.colour}
+                    rounded="rounded-none"
+                    className={cx("aspect-[5/4] w-full", out && "opacity-45 grayscale")}
+                  />
+                  <span className="flex flex-1 flex-col gap-1 p-3">
+                    <span className={cx("text-sm leading-snug font-semibold", out && "text-muted")}>
+                      {p.name}
                     </span>
-                  )}
-                  <span className={cx("mt-2 text-sm font-semibold", out ? "" : "text-gold")}>
-                    {formatMoney(priceV.priceUsd, "USD")} · {formatMoney(priceV.priceLrd, "LRD")}
+                    {out ? (
+                      <span className="text-xs text-warn">Out of stock</span>
+                    ) : (
+                      <span className="text-xs text-muted">
+                        {p.variations.filter((v) => v.active).length} options · {stock} in stock
+                      </span>
+                    )}
+                    <span className="mt-auto flex items-end justify-between gap-2 pt-1.5">
+                      <span className="flex flex-col leading-tight tabular-nums">
+                        <span className={cx("text-sm font-bold", out && "text-muted")}>
+                          {formatMoney(priceV.priceUsd, "USD")}
+                        </span>
+                        <span className="text-xs text-muted">
+                          {formatMoney(priceV.priceLrd, "LRD")}
+                        </span>
+                      </span>
+                      {!out && (
+                        <span
+                          aria-hidden
+                          className="grid size-7 place-items-center rounded-lg bg-gold text-ink transition-transform group-hover:scale-110 motion-reduce:transition-none"
+                        >
+                          <Plus className="size-4" />
+                        </span>
+                      )}
+                    </span>
                   </span>
                 </button>
               </li>
@@ -205,12 +231,20 @@ export function ProductBrowser({
 
       <div ref={pickerRef} className="scroll-mt-4">
         {selected ? (
-          <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel p-5">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <h2 className="m-0 text-lg font-semibold">{selected.name}</h2>
-              <span className="text-xs text-muted">
-                Pick size and colour · stock shown per option
-              </span>
+          <div className="flex flex-col gap-4 rounded-xl border border-line-soft bg-panel p-5 shadow-card">
+            <div className="flex items-center gap-4">
+              <ProductPicture
+                product={selected}
+                colour={colours.find(([n]) => n === currentColour)?.[1]}
+                colourName={currentColour ?? undefined}
+                className="size-20"
+              />
+              <div className="min-w-0">
+                <h2 className="m-0 text-lg font-semibold">{selected.name}</h2>
+                <span className="text-xs text-muted">
+                  Pick size and colour · stock shown per option
+                </span>
+              </div>
             </div>
             <div className="flex flex-col gap-2">
               <span id="colour-label" className="text-xs tracking-[0.08em] text-muted uppercase">
@@ -229,7 +263,7 @@ export function ProductBrowser({
                     className={cx(
                       "inline-flex min-h-11 items-center gap-2 rounded-lg px-3.5 text-sm",
                       currentColour === name
-                        ? "border-2 border-gold bg-gold-tint"
+                        ? "border-2 border-accent bg-gold-tint"
                         : "border border-line-strong hover:border-fg-2",
                     )}
                   >
@@ -290,7 +324,7 @@ export function ProductBrowser({
               </div>
             </div>
             <Button
-              variant="white"
+              variant="gold"
               size="lg"
               disabled={!chosen}
               onClick={() => {

@@ -142,7 +142,7 @@ export default function SuppliersPage() {
                 <td className="whitespace-nowrap">
                   <a
                     href={`tel:${s.phone}`}
-                    className="inline-flex min-h-11 items-center hover:text-gold hover:underline"
+                    className="inline-flex min-h-11 items-center hover:text-accent hover:underline"
                   >
                     {s.phone}
                   </a>
@@ -161,7 +161,7 @@ export default function SuppliersPage() {
                 <td>
                   <div className="flex justify-end gap-2">
                     {can("purchases.pay") && s.balanceUsd > 0 && (
-                      <Button variant="outline-gold" size="sm" onClick={() => setPaying(s)}>
+                      <Button variant="outline-accent" size="sm" onClick={() => setPaying(s)}>
                         Pay
                       </Button>
                     )}
@@ -188,7 +188,7 @@ export default function SuppliersPage() {
           action={
             <Link
               href="/purchases/"
-              className="inline-flex min-h-11 items-center text-[13px] text-gold hover:underline"
+              className="inline-flex min-h-11 items-center text-[13px] text-accent hover:underline"
             >
               Purchases
             </Link>

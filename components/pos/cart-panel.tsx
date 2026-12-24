@@ -24,6 +24,7 @@ import {
   type TenderInput,
 } from "@/lib/domain/sale";
 import { Button, Dialog, Field, Segmented, TextInput, cx } from "@/components/ui";
+import { ProductPicture } from "@/components/product-art";
 
 export interface CartLine {
   variationId: string;
@@ -81,7 +82,8 @@ export function CartPanel(p: Props) {
   return (
     <aside
       aria-label="Current sale"
-      className="on-paper flex min-w-0 flex-col gap-4 rounded-2xl bg-paper p-5 text-ink-2"
+      data-theme="light"
+      className="on-paper flex min-w-0 flex-col gap-4 rounded-2xl border border-line-soft bg-paper p-5 text-ink-2 shadow-card"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-lg font-bold">Current sale</h2>
@@ -120,7 +122,14 @@ export function CartPanel(p: Props) {
                 className="flex flex-col gap-1.5 border-b border-paper-line pb-3 last:border-0 last:pb-0"
               >
                 <div className="flex justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
+                  <ProductPicture
+                    product={product}
+                    colour={v.colourHex}
+                    colourName={v.colour}
+                    className="size-12"
+                    rounded="rounded-lg"
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-semibold">{product.name}</span>
                     <span className="text-xs text-ink-muted">
                       {v.size} · {v.colour} · {l.qty} × {formatMoney(l.unitPrice, cur)}

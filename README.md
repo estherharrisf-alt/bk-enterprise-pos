@@ -66,16 +66,19 @@ Import the repository; the defaults work. The build is a static export, so any s
 ## Screens
 
 - **Sign in** — username and PIN, with demo-user shortcuts.
-- **Sell** — product search and barcode entry, size and colour picker, cart with discounts
+- **Sell** — product picture cards with category chips, search and barcode entry, size and
+  colour picker, cart with discounts
   inside the role's limit, split payments (USD cash, LRD cash, Orange Money, MTN MoMo,
   card, credit to a named customer), change in the sale currency.
 - **Receipt** — printable 80 mm receipt, `BK-YYYYMMDD-NNNN` numbers (`BK-NNNN` short form).
 - **Cash-up** — open a shift with floats, count USD and LRD at close, a reason is required
   for any difference, history of shifts.
 - **Dashboard** — net sales, gross profit, stock value, low and out-of-stock, daily sales
-  chart (with a table view), sales by category, reorder list, money balances, amounts owed.
+  chart (with a table view), sales by category, best sellers, reorder list, money balances,
+  amounts owed.
 - **Sales**, **Returns** (inspection then approve or reject), **Customers** (credit ledger
-  and payments), **Products** (size × colour variations, each with its own USD and LRD price),
+  and payments), **Products** (picture cards or a list; size × colour variations, each with its
+  own USD and LRD price; optional product photo),
   **Stock** (levels, movement ledger, adjustments with reasons), **Purchases** (order,
   receive in part or in full, pay), **Suppliers**, **Expenses**, **Money** (cash, bank and
   wallet accounts, transfers), **Reports** (CSV download), **Settings**, **Audit log**.
@@ -155,8 +158,35 @@ Placeholders that need real information before this is used:
   the shop's own numbers are real.
 - **Supplier names, customers, prices, costs and stock** are sample data.
 
+## Light and dark themes
+
+The theme switch (Light, Dark, Match device) is in the sidebar and on the sign-in screen.
+"Match device" is the default. The choice is a display preference kept in its own
+`localStorage` key, separate from the shop's data, and an inline script in `<head>` applies it
+before the first paint, so the page never flashes the wrong theme.
+
+- Both themes use the same token names (`app/globals.css`); any element can pin a theme for
+  its part of the page. The sidebar and the sign-in brand panel stay black in both themes; the
+  cart and receipts stay white.
+- Brand gold is used for fills with black text. Where gold is text or a border it uses the
+  `accent` token: brand gold on dark, a deeper gold (`#8a6400`) on light, because brand gold
+  on white fails contrast.
+- Chart colours are chosen per theme and checked for lightness, colour-blind separation and
+  contrast against each theme's surface.
+
+## Product pictures
+
+- **Illustrations, not photos.** Without a photo, each product is drawn as an illustration of
+  its type (shirt, jeans, sneaker, slide, belt…) in the colour of the variation shown; Ankara
+  prints get a pattern. The type comes from the product name, then its category.
+- **Real photos.** Anyone who can edit products can add a photo on the product screen. The
+  browser crops it to a 600 px square JPEG; the repository accepts only small JPEG, PNG or WebP
+  data (up to about 225 KB) and records photo changes in the audit log. Photos live in the
+  browser with the rest of the demo data.
+
 ## Accessibility
 
 Colours meet WCAG AA contrast on the black, gold and white palette; touch targets are at
 least 44 px; charts have keyboard focus and a table view; the browser tests run axe
-(WCAG 2.1 A/AA) on every screen. Layouts are checked at desktop and tablet (820 px) widths.
+(WCAG 2.1 A/AA) on every screen in both the light and the dark theme. Layouts are checked
+at desktop and tablet (820 px) widths.

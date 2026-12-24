@@ -2,12 +2,14 @@
 
 import { Suspense, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Plus, Wand2 } from "lucide-react";
+import { ArrowLeft, ImagePlus, Plus, Trash2, Wand2 } from "lucide-react";
 import type { ID } from "@/lib/types";
 import type { CatalogueProduct } from "@/lib/data/views";
 import type { ProductInput } from "@/lib/data/ops";
 import { convert, formatMoney, formatRate, parseAmount, toInputValue } from "@/lib/domain/money";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { ProductPicture } from "@/components/product-art";
+import { toProductPhoto } from "@/components/photo";
 import {
   Button,
   Dialog,
@@ -147,6 +149,9 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
   const [description, setDescription] = useState(product?.description ?? "");
   const [reorder, setReorder] = useState(String(product?.reorderLevel ?? 2));
   const [active, setActive] = useState(product?.active ?? true);
+  /** undefined = unchanged, null = remove, string = new photo. */
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>(() => (product ? rowsFrom(product) : []));
   const [gridSizes, setGridSizes] = useState("");
   const [gridColours, setGridColours] = useState("");
@@ -159,6 +164,9 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
   const canAddRows = canPrice;
 
   const effectiveCategory = categoryId || categories.data?.[0]?.id || "";
+  const shownPhoto = photo === undefined ? product?.photo : (photo ?? undefined);
+  const previewRow =
+    rows.find((r) => r.active && r.colour.trim()) ?? rows.find((r) => r.colour.trim());
 
   const update = (key: string, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -244,6 +252,7 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
         description,
         reorderLevel: Number.isFinite(reorderLevel) ? reorderLevel : -1,
         active,
+        photo,
         variations,
       });
       toast.ok(product ? `${name} saved.` : `${name} added to the catalogue.`);
@@ -252,6 +261,17 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoNote(null);
+    try {
+      setPhoto(await toProductPhoto(file));
+      setPhotoNote("New photo ready. Save to keep it.");
+    } catch (e) {
+      setPhotoNote(errorMessage(e));
     }
   }
 
@@ -291,76 +311,129 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
 
       <Panel>
         <PanelTitle>Product details</PanelTitle>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Field label="Name" htmlFor={ids.name}>
-            <TextInput id={ids.name} value={name} onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <Field label="Product SKU" htmlFor={ids.sku} hint="Short code, e.g. SH-OXF">
-            <TextInput
-              id={ids.sku}
-              value={sku}
-              onChange={(e) => setSku(e.target.value.toUpperCase())}
+        <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
+          <div className="flex flex-col gap-3">
+            <ProductPicture
+              product={{
+                name: name || "Product",
+                categoryName: (categories.data ?? []).find((c) => c.id === effectiveCategory)?.name,
+                photo: shownPhoto,
+              }}
+              colour={previewRow?.colourHex}
+              colourName={previewRow?.colour}
+              alt={
+                shownPhoto
+                  ? `Photo of ${name || "the product"}`
+                  : `Illustration of ${name || "the product"}`
+              }
+              className="aspect-square w-full"
+              rounded="rounded-2xl"
             />
-          </Field>
-          <Field label="Category" htmlFor={ids.cat}>
-            <div className="flex gap-2">
-              <Select
-                id={ids.cat}
-                value={effectiveCategory}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                {(categories.data ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-              {can("categories.manage") && (
-                <Button variant="outline" onClick={() => setNewCat("")} aria-label="New category">
-                  <Plus className="size-4" aria-hidden />
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line-strong px-3 text-sm font-semibold text-fg transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-raised">
+                <ImagePlus className="size-4" aria-hidden />
+                {shownPhoto ? "Change photo" : "Add photo"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    void pickPhoto(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              {shownPhoto && (
+                <Button
+                  variant="ghost"
+                  aria-label="Remove photo"
+                  onClick={() => {
+                    setPhoto(null);
+                    setPhotoNote("Photo will be removed when you save.");
+                  }}
+                >
+                  <Trash2 className="size-4" aria-hidden />
                 </Button>
               )}
             </div>
-          </Field>
-          <Field label="Brand (optional)" htmlFor={ids.brand}>
-            <TextInput id={ids.brand} value={brand} onChange={(e) => setBrand(e.target.value)} />
-          </Field>
-          <Field
-            label="Reorder level"
-            htmlFor={ids.reorder}
-            hint="A variation at or below this number shows as low stock."
-          >
-            <TextInput
-              id={ids.reorder}
-              inputMode="numeric"
-              value={reorder}
-              onChange={(e) => setReorder(e.target.value.replace(/\D/g, ""))}
-            />
-          </Field>
-          <div className="flex items-center gap-3 pt-6">
-            <input
-              id="product-active"
-              type="checkbox"
-              checked={active}
-              onChange={(e) => setActive(e.target.checked)}
-              className="size-5 accent-[var(--color-gold)]"
-            />
-            <label htmlFor="product-active" className="text-sm">
-              Active — show on the sell screen
-            </label>
+            <p aria-live="polite" className="m-0 text-xs leading-relaxed text-muted">
+              {photoNote ??
+                (shownPhoto
+                  ? "Photo is stored on this device with the product."
+                  : "No photo yet: the picture is a drawing of the product type in its first colour.")}
+            </p>
           </div>
-          <Field
-            label="Description (optional)"
-            htmlFor={ids.desc}
-            className="sm:col-span-2 xl:col-span-3"
-          >
-            <TextArea
-              id={ids.desc}
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </Field>
+          <div className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Field label="Name" htmlFor={ids.name}>
+              <TextInput id={ids.name} value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <Field label="Product SKU" htmlFor={ids.sku} hint="Short code, e.g. SH-OXF">
+              <TextInput
+                id={ids.sku}
+                value={sku}
+                onChange={(e) => setSku(e.target.value.toUpperCase())}
+              />
+            </Field>
+            <Field label="Category" htmlFor={ids.cat}>
+              <div className="flex gap-2">
+                <Select
+                  id={ids.cat}
+                  value={effectiveCategory}
+                  onChange={(e) => setCategoryId(e.target.value)}
+                >
+                  {(categories.data ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+                {can("categories.manage") && (
+                  <Button variant="outline" onClick={() => setNewCat("")} aria-label="New category">
+                    <Plus className="size-4" aria-hidden />
+                  </Button>
+                )}
+              </div>
+            </Field>
+            <Field label="Brand (optional)" htmlFor={ids.brand}>
+              <TextInput id={ids.brand} value={brand} onChange={(e) => setBrand(e.target.value)} />
+            </Field>
+            <Field
+              label="Reorder level"
+              htmlFor={ids.reorder}
+              hint="A variation at or below this number shows as low stock."
+            >
+              <TextInput
+                id={ids.reorder}
+                inputMode="numeric"
+                value={reorder}
+                onChange={(e) => setReorder(e.target.value.replace(/\D/g, ""))}
+              />
+            </Field>
+            <div className="flex items-center gap-3 pt-6">
+              <input
+                id="product-active"
+                type="checkbox"
+                checked={active}
+                onChange={(e) => setActive(e.target.checked)}
+                className="size-5 accent-[var(--color-accent)]"
+              />
+              <label htmlFor="product-active" className="text-sm">
+                Active — show on the sell screen
+              </label>
+            </div>
+            <Field
+              label="Description (optional)"
+              htmlFor={ids.desc}
+              className="sm:col-span-2 xl:col-span-3"
+            >
+              <TextArea
+                id={ids.desc}
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </Field>
+          </div>
         </div>
       </Panel>
 
@@ -401,7 +474,7 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
                 onChange={(e) => setGridColours(e.target.value)}
               />
             </Field>
-            <Button variant="outline-gold" onClick={addGrid}>
+            <Button variant="outline-accent" onClick={addGrid}>
               Add every size × colour
             </Button>
             <Button variant="ghost" onClick={() => setRows((rs) => [...rs, blankRow(sku)])}>
@@ -563,7 +636,7 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
                             aria-label={`${label} active`}
                             checked={r.active}
                             onChange={(e) => update(r.key, { active: e.target.checked })}
-                            className="size-5 accent-[var(--color-gold)]"
+                            className="size-5 accent-[var(--color-accent)]"
                           />
                           {isNew && (
                             <button

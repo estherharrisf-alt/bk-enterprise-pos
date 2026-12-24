@@ -226,7 +226,7 @@ function NewPurchase({
                 onChange={(e) => setCost(e.target.value)}
               />
             </Field>
-            <Button variant="outline-gold" onClick={addLine}>
+            <Button variant="outline-accent" onClick={addLine}>
               <Plus className="size-4" aria-hidden />
               Add item
             </Button>
@@ -468,7 +468,7 @@ function Detail({
             </Button>
           )}
           {can("purchases.pay") && supplier && supplier.balanceUsd > 0 && (
-            <Button variant="outline-gold" onClick={() => setDialog("pay")}>
+            <Button variant="outline-accent" onClick={() => setDialog("pay")}>
               <Wallet className="size-4" aria-hidden />
               Pay supplier
             </Button>
@@ -675,7 +675,7 @@ function Purchases() {
                       <button
                         type="button"
                         onClick={() => go(`?id=${p.id}`)}
-                        className="min-h-11 text-left text-gold hover:underline"
+                        className="min-h-11 text-left text-accent hover:underline"
                       >
                         {p.invoiceRef}
                       </button>

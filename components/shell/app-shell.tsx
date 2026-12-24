@@ -11,6 +11,7 @@ import { ROLE_LABEL } from "@/lib/domain/permissions";
 import { formatRate } from "@/lib/domain/money";
 import { formatTime } from "@/lib/domain/time";
 import { Button, LinkButton, Loading, cx } from "@/components/ui";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { DemoBanner } from "./demo-banner";
 import { HOME, NAV, permissionFor } from "./nav";
 import { StatusPills } from "./status-pills";
@@ -29,7 +30,7 @@ function Brand({ compact }: { compact?: boolean }) {
       <div>
         <div
           className={cx(
-            "font-display font-bold text-gold",
+            "font-display font-bold text-accent",
             compact ? "text-lg" : "text-[22px]",
             "leading-[1.1]",
           )}
@@ -83,16 +84,25 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
       <div className="flex-1" />
-      <div className="mt-4 rounded-lg border border-line p-3 text-xs leading-relaxed text-muted">
-        Signed in as
-        <br />
-        <span className="font-semibold text-fg">
-          {user.name} · {ROLE_LABEL[user.role]}
-        </span>
+      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-panel p-3">
+        <ThemeToggle showLabel />
+        <div className="flex items-center gap-3 border-t border-line pt-3">
+          <span
+            aria-hidden
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink"
+          >
+            {user.name.slice(0, 1)}
+          </span>
+          <div className="min-w-0 text-xs leading-snug">
+            <span className="sr-only">Signed in as </span>
+            <div className="truncate font-semibold text-fg">{user.name}</div>
+            <div className="text-muted">{ROLE_LABEL[user.role]}</div>
+          </div>
+        </div>
         <Button
           size="sm"
           variant="ghost"
-          className="mt-2 w-full justify-start"
+          className="w-full justify-start"
           onClick={() => {
             signOut();
             router.replace("/login");
@@ -111,7 +121,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const shift = useQuery((repo, s) => repo.getOpenShift(s), []);
   if (!settings || !user) return null;
   return (
-    <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
+    <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
         <button
           type="button"
@@ -194,7 +204,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="flex flex-1">
-        <aside className="no-print sticky top-0 hidden h-dvh w-[232px] shrink-0 border-r border-line bg-ink lg:block">
+        <aside
+          data-theme="dark"
+          className="no-print sticky top-0 hidden h-dvh w-[240px] shrink-0 border-r border-line bg-ink text-fg lg:block"
+        >
           <SideNav />
         </aside>
         {menuOpen && (
@@ -210,7 +223,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="absolute inset-0 bg-black/70"
               onClick={() => setMenuOpen(false)}
             />
-            <div className="relative h-full w-[260px] border-r border-line bg-ink">
+            <div
+              data-theme="dark"
+              className="relative h-full w-[260px] border-r border-line bg-ink text-fg"
+            >
               <button
                 type="button"
                 aria-label="Close menu"

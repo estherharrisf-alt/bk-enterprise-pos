@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Thumb, useCatalogueIndex } from "@/components/product-thumb";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
 import { Empty, ErrorNote, Loading, PageHeader, Pill, TableWrap, TextInput } from "@/components/ui";
 import { formatMoney } from "@/lib/domain/money";
@@ -13,6 +14,7 @@ import { shortReceiptNo } from "@/lib/domain/sale";
 export default function SalesHistoryPage() {
   const { can } = useAuthed();
   const dr = useDateRange("today");
+  const pics = useCatalogueIndex();
   const [q, setQ] = useState("");
   const sales = useQuery(
     (r, s) => r.listSales(s, { range: dr.range }),
@@ -109,8 +111,24 @@ export default function SalesHistoryPage() {
                   </td>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(s.timestamp)}</td>
                   <td>
-                    {units} item{units === 1 ? "" : "s"} ·{" "}
-                    {[...new Set(s.items.map((i) => i.productName))].join(", ")}
+                    <span className="flex items-center gap-3">
+                      <span className="flex shrink-0 -space-x-3">
+                        {[...new Map(s.items.map((i) => [i.variationId, i])).values()]
+                          .slice(0, 3)
+                          .map((i) => (
+                            <Thumb
+                              key={i.variationId}
+                              index={pics}
+                              variationId={i.variationId}
+                              className="size-9 ring-2 ring-panel"
+                            />
+                          ))}
+                      </span>
+                      <span>
+                        {units} item{units === 1 ? "" : "s"} ·{" "}
+                        {[...new Set(s.items.map((i) => i.productName))].join(", ")}
+                      </span>
+                    </span>
                   </td>
                   <td className="text-right font-semibold whitespace-nowrap text-fg">
                     {formatMoney(s.total, s.saleCurrency)}

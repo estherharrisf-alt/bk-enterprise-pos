@@ -11,7 +11,7 @@ export default function ScreenError({ error, retry }: { error: unknown; retry: (
       <Panel>
         <div role="alert" className="flex flex-col gap-4 p-2">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="size-6 text-gold" aria-hidden />
+            <AlertTriangle className="size-6 text-accent" aria-hidden />
             <h1 className="font-display text-2xl font-bold">This screen could not open</h1>
           </div>
           <p className="text-sm text-muted">
