@@ -166,7 +166,7 @@ The theme switch (Light, Dark, Match device) is in the sidebar and on the sign-i
 before the first paint, so the page never flashes the wrong theme.
 
 - Both themes use the same token names (`app/globals.css`); any element can pin a theme for
-  its part of the page. The sidebar and the sign-in brand panel stay black in both themes; the
+  its part of the page. The sign-in brand panel stays black in both themes; the
   cart and receipts stay white.
 - Brand gold is used for fills with black text. Where gold is text or a border it uses the
   `accent` token: brand gold on dark, a deeper gold (`#8a6400`) on light, because brand gold

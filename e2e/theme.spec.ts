@@ -41,9 +41,7 @@ test.describe("choosing a theme", () => {
     await page.unroute("**/_next/static/**/*.js");
   });
 
-  test("arrow keys move the choice, and the sidebar stays black in the light theme", async ({
-    page,
-  }) => {
+  test("arrow keys move the choice, and the sidebar follows the theme", async ({ page }) => {
     await freshStart(page);
     await signIn(page, "bendu");
     const nav = page.getByRole("complementary").filter({ has: page.getByRole("navigation") });
@@ -54,9 +52,9 @@ test.describe("choosing a theme", () => {
     await expect(page.getByRole("radio", { name: "Dark" })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
     expect(await theme(page)).toBe("light");
-    await expect(nav).toHaveAttribute("data-theme", "dark");
+    await expect(nav).not.toHaveAttribute("data-theme");
     const bg = await nav.evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(bg).toBe("rgb(0, 0, 0)");
+    expect(bg).toBe("rgb(255, 255, 255)");
 
     await page.getByRole("radio", { name: "Match device" }).click();
     expect(await theme(page)).toBe("light");

@@ -84,7 +84,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
       <div className="flex-1" />
-      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line bg-panel p-3">
+      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line-soft bg-canvas p-3">
         <ThemeToggle showLabel />
         <div className="flex items-center gap-3 border-t border-line pt-3">
           <span
@@ -204,10 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="flex flex-1">
-        <aside
-          data-theme="dark"
-          className="no-print sticky top-0 hidden h-dvh w-[240px] shrink-0 border-r border-line bg-ink text-fg lg:block"
-        >
+        <aside className="no-print sticky top-0 hidden h-dvh w-[240px] shrink-0 border-r border-line bg-panel text-fg lg:block">
           <SideNav />
         </aside>
         {menuOpen && (
@@ -223,10 +220,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="absolute inset-0 bg-black/70"
               onClick={() => setMenuOpen(false)}
             />
-            <div
-              data-theme="dark"
-              className="relative h-full w-[260px] border-r border-line bg-ink text-fg"
-            >
+            <div className="relative h-full w-[260px] border-r border-line bg-panel text-fg shadow-card">
               <button
                 type="button"
                 aria-label="Close menu"
