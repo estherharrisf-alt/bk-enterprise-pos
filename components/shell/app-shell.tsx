@@ -10,9 +10,9 @@ import { can } from "@/lib/domain/permissions";
 import { ROLE_LABEL } from "@/lib/domain/permissions";
 import { formatRate } from "@/lib/domain/money";
 import { formatTime } from "@/lib/domain/time";
-import { Button, LinkButton, Loading, cx } from "@/components/ui";
+import { LinkButton, Loading, cx } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { DemoBanner } from "./demo-banner";
+import { ResetDemoButton } from "./reset-demo";
 import { HOME, NAV, permissionFor } from "./nav";
 import { StatusPills } from "./status-pills";
 
@@ -84,33 +84,34 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
         );
       })}
       <div className="flex-1" />
-      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-line-soft bg-canvas p-3">
-        <ThemeToggle showLabel />
-        <div className="flex items-center gap-3 border-t border-line pt-3">
+      <div className="mt-4 flex flex-col gap-3 border-t border-line-soft pt-4">
+        <ThemeToggle labels />
+        <div className="flex items-center gap-3 pl-1">
           <span
             aria-hidden
             className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-ink"
           >
             {user.name.slice(0, 1)}
           </span>
-          <div className="min-w-0 text-xs leading-snug">
+          <div className="min-w-0 flex-1 text-sm leading-tight">
             <span className="sr-only">Signed in as </span>
             <div className="truncate font-semibold text-fg">{user.name}</div>
-            <div className="text-muted">{ROLE_LABEL[user.role]}</div>
+            <div className="text-xs text-muted">{ROLE_LABEL[user.role]}</div>
           </div>
+          <button
+            type="button"
+            aria-label="Sign out"
+            title="Sign out"
+            onClick={() => {
+              signOut();
+              router.replace("/login");
+            }}
+            className="grid size-11 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-raised hover:text-fg"
+          >
+            <LogOut className="size-[18px]" aria-hidden />
+          </button>
         </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="w-full justify-start"
-          onClick={() => {
-            signOut();
-            router.replace("/login");
-          }}
-        >
-          <LogOut className="size-4" aria-hidden />
-          Sign out
-        </Button>
+        <ResetDemoButton className="-mx-1 justify-start" />
       </div>
     </nav>
   );
@@ -184,7 +185,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!ready || !user) {
     return (
       <div className="flex min-h-dvh flex-col">
-        <DemoBanner />
         <div className="grid flex-1 place-items-center">
           <Loading label={ready ? "Taking you to sign in…" : "Opening the shop…"} />
         </div>
@@ -234,7 +234,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <DemoBanner />
           <TopBar onMenu={() => setMenuOpen(true)} />
           <main id="main" className="flex-1">
             {allowed ? children : <Forbidden />}

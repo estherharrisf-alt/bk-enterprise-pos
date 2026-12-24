@@ -7,7 +7,7 @@ import { useApp } from "@/lib/state/app-state";
 import { ROLE_LABEL } from "@/lib/domain/permissions";
 import { HOME } from "@/components/shell/nav";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { DemoBanner } from "@/components/shell/demo-banner";
+import { ResetDemoButton } from "@/components/shell/reset-demo";
 import { Button, Field, TextInput, cx, errorMessage } from "@/components/ui";
 import type { PublicUser } from "@/lib/data/views";
 import type { Repository } from "@/lib/data";
@@ -57,7 +57,6 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas">
-      <DemoBanner />
       <div className="flex flex-1 flex-wrap">
         <section
           data-theme="dark"
@@ -88,7 +87,7 @@ export default function LoginPage() {
 
         <section className="flex flex-[1_1_420px] items-center justify-center bg-canvas p-8 sm:p-16">
           <div className="flex w-full max-w-[380px] flex-col gap-5">
-            <ThemeToggle className="justify-end" />
+            <ThemeToggle className="self-end" />
             <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
               <div className="flex flex-col gap-1.5">
                 <h2 className="m-0 text-[28px] font-bold">Sign in</h2>
@@ -173,6 +172,7 @@ export default function LoginPage() {
                   </li>
                 ))}
               </ul>
+              <ResetDemoButton className="-mx-2 self-start" />
             </div>
           </div>
         </section>

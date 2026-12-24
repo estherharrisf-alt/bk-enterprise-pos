@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
 import { useApp } from "@/lib/state/app-state";
-import { ConfirmDialog, errorMessage, useToast } from "@/components/ui";
+import { ConfirmDialog, cx, errorMessage, useToast } from "@/components/ui";
 
-/** Always-visible notice that this is a demo, with the "Reset demo" control. */
-export function DemoBanner() {
+/** "Reset demo": puts the original sample data back, after a confirmation. */
+export function ResetDemoButton({ className }: { className?: string }) {
   const { resetDemo, ready } = useApp();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -15,19 +15,18 @@ export function DemoBanner() {
   const router = useRouter();
 
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-accent/30 bg-gold-tint px-4 py-1.5 text-xs text-accent-strong">
-      <p className="m-0">
-        <strong className="font-semibold">Demo</strong> · sample data, no server. Everything you do
-        is saved only in this browser.
-      </p>
+    <>
       <button
         type="button"
         disabled={!ready}
         onClick={() => setConfirm(true)}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-semibold text-accent underline-offset-2 hover:underline"
+        className={cx(
+          "no-print inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-xs font-medium text-muted transition-colors hover:bg-raised hover:text-fg disabled:opacity-50",
+          className,
+        )}
       >
         <RotateCcw className="size-3.5" aria-hidden />
-        Reset demo
+        Reset demo data
       </button>
       <ConfirmDialog
         open={confirm}
@@ -53,6 +52,6 @@ export function DemoBanner() {
         This removes every sale, delivery, return and change made in this browser and restores the
         original sample data. It cannot be undone.
       </ConfirmDialog>
-    </div>
+    </>
   );
 }

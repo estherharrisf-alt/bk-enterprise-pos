@@ -9,7 +9,7 @@ test.describe("follows the device until a choice is made", () => {
   test("dark device gives the dark theme", async ({ page }) => {
     await freshStart(page);
     expect(await theme(page)).toBe("dark");
-    await expect(page.getByRole("radio", { name: "Match device" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: /^Auto/ })).toBeChecked();
   });
 });
 
@@ -56,7 +56,7 @@ test.describe("choosing a theme", () => {
     const bg = await nav.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg).toBe("rgb(255, 255, 255)");
 
-    await page.getByRole("radio", { name: "Match device" }).click();
+    await page.getByRole("radio", { name: /^Auto/ }).click();
     expect(await theme(page)).toBe("light");
     expect(await page.evaluate(() => localStorage.getItem("bk-perfect-fit/theme"))).toBeNull();
   });

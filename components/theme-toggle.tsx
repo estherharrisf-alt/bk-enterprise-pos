@@ -5,17 +5,18 @@ import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { applyTheme, setThemePref, useThemePref, type ThemePref } from "@/lib/state/theme";
 import { cx } from "@/components/ui";
 
-const OPTIONS: { value: ThemePref; label: string; icon: LucideIcon }[] = [
+const OPTIONS: { value: ThemePref; label: string; extra?: string; icon: LucideIcon }[] = [
   { value: "light", label: "Light", icon: Sun },
   { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "Match device", icon: Monitor },
+  { value: "system", label: "Auto", extra: " (match device)", icon: Monitor },
 ];
 
 /**
- * Light / Dark / Match device, as a radio group (arrow keys move the choice).
- * Icon-only to stay compact; each option has an accessible name and a tooltip.
+ * Light / Dark / Auto, as a radio group (arrow keys move the choice).
+ * `labels` shows the words beside the icons and fills the width (sidebar);
+ * without it the group is a compact row of icons (sign-in screen).
  */
-export function ThemeToggle({ className, showLabel }: { className?: string; showLabel?: boolean }) {
+export function ThemeToggle({ className, labels }: { className?: string; labels?: boolean }) {
   const pref = useThemePref();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -41,47 +42,50 @@ export function ThemeToggle({ className, showLabel }: { className?: string; show
   };
 
   return (
-    <div className={cx("flex items-center justify-between gap-3", className)}>
-      {showLabel && (
-        <span id="theme-label" className="text-xs font-medium text-muted">
-          Theme
-        </span>
+    <div
+      role="radiogroup"
+      aria-label="Theme"
+      className={cx(
+        "rounded-xl border border-line-soft bg-canvas-2 p-1",
+        labels ? "grid grid-cols-3 gap-1" : "inline-flex gap-1",
+        className,
       )}
-      <div
-        role="radiogroup"
-        aria-label={showLabel ? undefined : "Theme"}
-        aria-labelledby={showLabel ? "theme-label" : undefined}
-        className="inline-flex rounded-full border border-line bg-canvas-2 p-0.5"
-      >
-        {OPTIONS.map((o, i) => {
-          const on = pref === o.value;
-          const Icon = o.icon;
-          return (
-            <button
-              key={o.value}
-              ref={(el) => {
-                refs.current[i] = el;
-              }}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={o.label}
-              title={o.label}
-              tabIndex={on ? 0 : -1}
-              onClick={() => setThemePref(o.value)}
-              onKeyDown={(e) => onKey(e, i)}
-              className={cx(
-                "grid size-11 place-items-center rounded-full transition-colors",
-                on
-                  ? "bg-panel text-fg shadow-[0_1px_2px_rgb(0_0_0/0.25)] ring-1 ring-line"
-                  : "text-faint hover:text-fg",
-              )}
-            >
-              <Icon className="size-[18px]" aria-hidden />
-            </button>
-          );
-        })}
-      </div>
+    >
+      {OPTIONS.map((o, i) => {
+        const on = pref === o.value;
+        const Icon = o.icon;
+        return (
+          <button
+            key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={labels ? undefined : `${o.label}${o.extra ?? ""}`}
+            title={`${o.label}${o.extra ?? ""}`}
+            tabIndex={on ? 0 : -1}
+            onClick={() => setThemePref(o.value)}
+            onKeyDown={(e) => onKey(e, i)}
+            className={cx(
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg text-xs font-medium transition-colors",
+              labels ? "px-2" : "w-11",
+              on
+                ? "bg-panel text-fg shadow-[0_1px_2px_rgb(0_0_0/0.12)] ring-1 ring-line-soft"
+                : "text-muted hover:text-fg",
+            )}
+          >
+            <Icon className="size-4 shrink-0" aria-hidden />
+            {labels && (
+              <span>
+                {o.label}
+                {o.extra && <span className="sr-only">{o.extra}</span>}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -5,7 +5,7 @@ _Look Good. Feel Good. Be Perfect._ · Mechlin Street, around Aminata Gas Statio
 A clickable, front-end-only demo of the shop's inventory and point-of-sale system. It runs
 entirely in the browser: there is no backend and no network call at runtime. Every screen
 reads and writes sample data kept in the browser's `localStorage`, so work survives a
-refresh. **Reset demo** (in the demo banner) puts the sample data back.
+refresh. **Reset demo data** (in the sidebar, and on the sign-in screen) puts the sample data back.
 
 > **This is a demo with sample data.** Customer names, supplier names, phone numbers other
 > than the shop's own, stock levels and sales figures are invented for the demo.
@@ -134,7 +134,7 @@ Balances are never stored as editable numbers. They are sums of ledger rows:
 3. Replace PIN sign-in with real authentication, and enforce roles with row-level security.
 4. Return the new class from `getRepository()` in `lib/data/index.ts`. The screens do not
    change.
-5. Remove the demo banner, the demo-user shortcuts and **Reset demo**.
+5. Remove the demo-user shortcuts and **Reset demo data**.
 
 ## Decisions, assumptions and open items
 
@@ -160,8 +160,8 @@ Placeholders that need real information before this is used:
 
 ## Light and dark themes
 
-The theme switch (Light, Dark, Match device) is in the sidebar and on the sign-in screen.
-"Match device" is the default. The choice is a display preference kept in its own
+The theme switch (Light, Dark, Auto) is in the sidebar and on the sign-in screen. Auto
+follows the device setting and is the default. The choice is a display preference kept in its own
 `localStorage` key, separate from the shop's data, and an inline script in `<head>` applies it
 before the first paint, so the page never flashes the wrong theme.
 
