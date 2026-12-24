@@ -22,16 +22,16 @@ function Brand({ compact }: { compact?: boolean }) {
       <Image
         src="/bk-logo-192.jpg"
         alt="BK's Perfect Fit Collections logo"
-        width={compact ? 40 : 52}
-        height={compact ? 40 : 52}
+        width={compact ? 40 : 44}
+        height={compact ? 40 : 44}
         className="rounded-full object-cover shadow-[0_0_0_2px_var(--color-gold)]"
         priority
       />
       <div>
         <div
           className={cx(
-            "font-display font-bold text-accent",
-            compact ? "text-lg" : "text-[19px]",
+            "font-display font-bold whitespace-nowrap text-accent",
+            compact ? "text-lg" : "text-[17px]",
             "leading-[1.1]",
           )}
         >

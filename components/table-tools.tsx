@@ -197,9 +197,13 @@ export function Pagination({
           >
             <ChevronLeft className="size-4" aria-hidden />
           </button>
+          {/* Phones: "2 / 10" between the arrows; wider screens: the page numbers. */}
+          <span className="px-2 text-sm whitespace-nowrap text-fg-2 tabular-nums sm:hidden">
+            Page {pager.page} of {pager.pageCount}
+          </span>
           {pages.map((p, i) =>
             p === "gap" ? (
-              <span key={`gap-${i}`} aria-hidden className="px-1 text-faint">
+              <span key={`gap-${i}`} aria-hidden className="hidden px-1 text-faint sm:inline">
                 …
               </span>
             ) : (
@@ -211,6 +215,7 @@ export function Pagination({
                 onClick={() => pager.setPage(p)}
                 className={cx(
                   btn,
+                  "hidden sm:grid",
                   p === pager.page ? "bg-gold font-semibold text-ink" : "text-fg-2 hover:bg-raised",
                 )}
               >

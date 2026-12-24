@@ -228,6 +228,10 @@ Practicalities:
   - Dialogs, toasts, cards, buttons, the chart line and report bars have short, eased motion.
   - Switching theme cross-fades.
   - All of it is off when the device asks for reduced motion.
+- **Reports on any screen:** wide reports show one card per row where space is narrow, with a
+  Sort by menu; short reports (the profit statement, expenses by category) stay tables. In table
+  form the first column stays pinned while the rest scrolls sideways, and a fade marks hidden
+  columns. Every sortable report is paged.
 - **Layout:** the header (with the theme switch) and the sidebar stay in place while the page
   scrolls.
 

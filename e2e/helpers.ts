@@ -12,7 +12,9 @@ export async function signIn(page: Page, username: string, pin = "1234") {
   await page.getByLabel("Username").fill(username);
   await page.getByLabel("PIN").fill(pin);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // The app's main area appears once signed in (Sign out is in a closed menu on phones).
+  await page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await expect(page.locator("main#main")).toBeVisible();
 }
 
 export async function signOut(page: Page) {

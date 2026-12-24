@@ -1,11 +1,13 @@
 "use client";
 
-import { Suspense, useId, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  ArrowDown,
   ArrowLeftRight,
+  ArrowUp,
   Boxes,
   Building2,
   CalendarDays,
@@ -162,8 +164,38 @@ function Highlights({ items }: { items: ReportHighlight[] }) {
   );
 }
 
+/** Which edges of a horizontally scrolling element have more content beyond them. */
+function useScrollEdges(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const scroller = ref.current?.firstElementChild as HTMLElement | null;
+    if (!scroller) return;
+    const update = () =>
+      setEdges({
+        left: scroller.scrollLeft > 1,
+        right: scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1,
+      });
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(scroller);
+    // The table inside can widen without the scroller changing size (a page with longer names).
+    if (scroller.firstElementChild) ro.observe(scroller.firstElementChild);
+    return () => {
+      scroller.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [active]);
+  return [ref, edges] as const;
+}
+
+/* Zebra and hover colours as solid fills, so the pinned first column hides what scrolls beneath it. */
+const PINNED_FIRST =
+  "[&_tr>*:first-child]:sticky [&_tr>*:first-child]:left-0 [&_tr>*:first-child]:z-[1] [&_tr>*:first-child]:shadow-[1px_0_0_var(--color-line-soft)] [&_tbody_tr>td:first-child]:bg-panel [&_tbody_tr:nth-child(even)>td:first-child]:bg-[color-mix(in_oklab,var(--color-panel-2)_60%,var(--color-panel))] [&_tbody_tr:hover>td:first-child]:bg-[color-mix(in_oklab,var(--color-gold-tint)_60%,var(--color-panel))]";
+
 function ReportTableView({ table, currency }: { table: ReportTable; currency: Currency }) {
-  // The profit summary is an ordered statement; every other report can be sorted by any column.
+  // The profit summary is an ordered statement; every other report can be sorted and paged.
   const sortable = table.kind !== "profit";
   const sorters = useMemo(
     () =>
@@ -173,63 +205,205 @@ function ReportTableView({ table, currency }: { table: ReportTable; currency: Cu
     [table.columns],
   );
   const t = useTable(table.rows, { sorters, resetKey: table.title });
+  const [scrollRef, edges] = useScrollEdges(table.rows.length > 0);
+  const sortId = useId();
   const align = (c: ReportColumn) => (c.kind === "text" ? "left" : "right");
   const strong = (r: ReportRow) =>
     table.kind === "profit" &&
     ["Sales", "Net sales", "Gross profit", "Net operating result"].includes(String(r.line));
   // The currency is chosen above the table; name it only on columns kept in another currency.
-  const head = (c: ReportColumn): ReactNode =>
+  const head = (c: ReportColumn) =>
     `${c.label}${c.kind === "money" && c.currency !== currency && c.label !== c.currency ? ` (${c.currency})` : ""}`;
+  const negative = (r: ReportRow, c: ReportColumn) =>
+    typeof r[c.key] === "number" && (r[c.key] as number) < 0;
+  const rows = sortable ? t.rows : table.rows;
+  const [first, ...rest] = table.columns;
+  // On cards, a second text column (category, SKU, supplier…) reads as a subtitle.
+  const sub = rest[0]?.kind === "text" ? rest[0] : undefined;
+  const details = sub ? rest.slice(1) : rest;
+  // Short reports (the profit statement, expenses by category) fit a phone as a table.
+  const cards = table.columns.length > 3;
+
   if (table.rows.length === 0)
     return <Empty title="Nothing to show for this period">Try a wider date range.</Empty>;
+
   return (
-    <div className="flex flex-col gap-3">
-      <TableWrap
-        label={table.title}
-        className="[&_td]:whitespace-nowrap [&_thead_th]:whitespace-nowrap"
-      >
-        <thead>
-          <tr>
-            {table.columns.map((c) =>
-              sortable ? (
-                <SortTh key={c.key} label={head(c)} sortKey={c.key} align={align(c)} {...t.th} />
-              ) : (
-                <th key={c.key} scope="col" className={align(c) === "right" ? "text-right" : ""}>
-                  {head(c)}
-                </th>
-              ),
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {(sortable ? t.rows : table.rows).map((r, i) => (
-            <tr key={i} className={cx(strong(r) && "font-semibold text-fg")}>
-              {table.columns.map((c) => (
-                <td
-                  key={c.key}
-                  className={cx(
-                    align(c) === "right" && "text-right tabular-nums",
-                    typeof r[c.key] === "number" && (r[c.key] as number) < 0 && "text-muted",
-                  )}
-                >
-                  {cellText(r, c)}
-                </td>
-              ))}
+    <div className="@container flex flex-col gap-3">
+      {/* Narrow spaces: one card per row, with sorting as a menu since cards have no headers. */}
+      {cards && (
+        <div className="flex flex-col gap-3 @2xl:hidden">
+          {sortable && (
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <label htmlFor={sortId} className="shrink-0">
+                Sort by
+              </label>
+              <Select
+                id={sortId}
+                value={t.sort ? t.sort.key : ""}
+                onChange={(e) =>
+                  t.setSort(
+                    e.target.value ? { key: e.target.value, dir: t.sort?.dir ?? "asc" } : null,
+                  )
+                }
+                className="w-auto min-w-0 flex-1"
+              >
+                <option value="">Report order</option>
+                {table.columns.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {head(c)}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="outline"
+                className="w-11 shrink-0 px-0"
+                title={t.sort?.dir === "desc" ? "High to low" : "Low to high"}
+                disabled={!t.sort}
+                aria-label={
+                  t.sort?.dir === "desc"
+                    ? "Sorted high to low; sort low to high"
+                    : "Sorted low to high; sort high to low"
+                }
+                onClick={() =>
+                  t.sort &&
+                  t.setSort({ key: t.sort.key, dir: t.sort.dir === "asc" ? "desc" : "asc" })
+                }
+              >
+                {t.sort?.dir === "desc" ? (
+                  <ArrowDown className="size-4" aria-hidden />
+                ) : (
+                  <ArrowUp className="size-4" aria-hidden />
+                )}
+              </Button>
+            </div>
+          )}
+          <ul aria-label={table.title} className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
+            {rows.map((r, i) => (
+              <li
+                key={i}
+                className={cx(
+                  "flex flex-col gap-3 rounded-xl border border-line-soft bg-panel p-4 shadow-card",
+                  strong(r) && "border-line",
+                )}
+              >
+                <div className="min-w-0">
+                  <p
+                    className={cx(
+                      "m-0 text-[15px] text-fg",
+                      strong(r) ? "font-bold" : "font-semibold",
+                    )}
+                  >
+                    {cellText(r, first)}
+                  </p>
+                  {sub && <p className="m-0 mt-0.5 text-xs text-muted">{cellText(r, sub)}</p>}
+                </div>
+                {details.length > 0 && (
+                  <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2.5 border-t border-line-soft pt-3">
+                    {details.map((c) => (
+                      <div key={c.key} className="min-w-0">
+                        <dt className="text-xs text-muted">{head(c)}</dt>
+                        <dd
+                          className={cx(
+                            "m-0 text-sm font-semibold break-words tabular-nums",
+                            negative(r, c) ? "text-muted" : "text-fg",
+                          )}
+                        >
+                          {cellText(r, c) || "—"}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            ))}
+          </ul>
+          {table.totals && (
+            <div className="rounded-xl border border-line bg-gold-tint p-4">
+              <p className="m-0 text-[15px] font-bold text-fg">Total</p>
+              <dl className="m-0 mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
+                {table.columns
+                  .filter((c) => c.kind !== "text" && cellText(table.totals!, c))
+                  .map((c) => (
+                    <div key={c.key} className="min-w-0">
+                      <dt className="text-xs text-muted">{head(c)}</dt>
+                      <dd className="m-0 text-sm font-bold text-fg tabular-nums">
+                        {cellText(table.totals!, c)}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Wider spaces: the table. The first column stays put while the rest scrolls sideways. */}
+      <div ref={scrollRef} className={cx("relative", cards && "hidden @2xl:block")}>
+        <TableWrap
+          narrow
+          label={table.title}
+          className={cx(
+            "[&_td]:whitespace-nowrap [&_thead_th]:whitespace-nowrap",
+            sortable && PINNED_FIRST,
+          )}
+        >
+          <thead>
+            <tr>
+              {table.columns.map((c) =>
+                sortable ? (
+                  <SortTh key={c.key} label={head(c)} sortKey={c.key} align={align(c)} {...t.th} />
+                ) : (
+                  <th key={c.key} scope="col" className={align(c) === "right" ? "text-right" : ""}>
+                    {head(c)}
+                  </th>
+                ),
+              )}
             </tr>
-          ))}
-        </tbody>
-        {table.totals && (
-          <tfoot>
-            <tr className="font-semibold text-fg [&_td]:border-t-2 [&_td]:border-line [&_td]:bg-panel-2 [&_td]:px-4 [&_td]:py-3">
-              {table.columns.map((c) => (
-                <td key={c.key} className={align(c) === "right" ? "text-right tabular-nums" : ""}>
-                  {cellText(table.totals!, c)}
-                </td>
-              ))}
-            </tr>
-          </tfoot>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className={cx(strong(r) && "font-semibold text-fg")}>
+                {table.columns.map((c) => (
+                  <td
+                    key={c.key}
+                    className={cx(
+                      align(c) === "right" && "text-right tabular-nums",
+                      negative(r, c) && "text-muted",
+                    )}
+                  >
+                    {cellText(r, c)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          {table.totals && (
+            <tfoot>
+              <tr className="font-semibold text-fg [&_td]:border-t-2 [&_td]:border-line [&_td]:bg-panel-2 [&_td]:px-4 [&_td]:py-3">
+                {table.columns.map((c) => (
+                  <td key={c.key} className={align(c) === "right" ? "text-right tabular-nums" : ""}>
+                    {cellText(table.totals!, c)}
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          )}
+        </TableWrap>
+        {/* Fades at the edges that have more columns beyond them. */}
+        <div
+          aria-hidden
+          className={cx(
+            "pointer-events-none absolute inset-y-px right-px w-10 rounded-r-xl bg-gradient-to-l from-panel to-transparent transition-opacity",
+            edges.right ? "opacity-100" : "opacity-0",
+          )}
+        />
+        {edges.right && (
+          <p className="m-0 mt-2 text-right text-xs text-faint">
+            Scroll sideways for more columns →
+          </p>
         )}
-      </TableWrap>
+      </div>
+
       {sortable && <Pagination pager={t.pager} noun="rows" />}
     </div>
   );
@@ -237,10 +411,11 @@ function ReportTableView({ table, currency }: { table: ReportTable; currency: Cu
 
 function ReportPicker({ kind, onPick }: { kind: ReportKind; onPick: (k: ReportKind) => void }) {
   const selectId = useId();
+  const group = REPORT_GROUPS.find((g) => g.reports.some((r) => r.kind === kind))!;
   return (
     <>
-      {/* Phones and tablets: one grouped menu. */}
-      <div className="lg:hidden">
+      {/* Phones: one grouped menu. */}
+      <div className="sm:hidden">
         <label htmlFor={selectId} className="mb-1.5 block text-[13px] text-fg-2">
           Report
         </label>
@@ -256,10 +431,57 @@ function ReportPicker({ kind, onPick }: { kind: ReportKind; onPick: (k: ReportKi
           ))}
         </Select>
       </div>
-      {/* Desktop: a grouped list that stays in view while the report scrolls. */}
+
+      {/* Tablets and laptops: group tabs, then that group's reports, so tables keep the full width. */}
+      <nav aria-label="Reports" className="hidden flex-col gap-3 sm:flex 2xl:hidden">
+        <div className="-mx-1 overflow-x-auto px-1">
+          <div className="flex w-max gap-1 rounded-xl border border-line-soft bg-panel p-1 shadow-card">
+            {REPORT_GROUPS.map((g) => (
+              <button
+                key={g.group}
+                type="button"
+                aria-pressed={g === group}
+                onClick={() => g !== group && onPick(g.reports[0].kind)}
+                className={cx(
+                  "min-h-11 rounded-lg px-4 text-sm whitespace-nowrap transition-colors",
+                  g === group ? "bg-fg font-semibold text-canvas" : "text-fg-2 hover:bg-raised",
+                )}
+              >
+                {g.group}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          {group.reports.map((r) => {
+            const Icon = ICON[r.kind];
+            const on = r.kind === kind;
+            return (
+              <li key={r.kind}>
+                <button
+                  type="button"
+                  aria-current={on ? "page" : undefined}
+                  onClick={() => onPick(r.kind)}
+                  className={cx(
+                    "inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm transition-colors",
+                    on
+                      ? "border-transparent bg-gold font-semibold text-ink"
+                      : "border-line bg-panel text-fg-2 hover:border-line-strong",
+                  )}
+                >
+                  <Icon className="size-4 shrink-0" aria-hidden />
+                  {r.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Very wide screens: a grouped list beside the report that stays in view. */}
       <nav
-        aria-label="Reports"
-        className="hidden shrink-0 lg:sticky lg:top-24 lg:block lg:w-60 lg:self-start"
+        aria-label="All reports"
+        className="hidden shrink-0 2xl:sticky 2xl:top-24 2xl:block 2xl:w-60 2xl:self-start"
       >
         <div className="flex flex-col gap-4 rounded-2xl border border-line-soft bg-panel p-3 shadow-card">
           {REPORT_GROUPS.map((g) => (
@@ -345,10 +567,10 @@ function Reports() {
         title="Reports"
         subtitle="Every report uses the same rules as the dashboard, so the totals match."
       />
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-6 2xl:flex-row 2xl:items-start">
         <ReportPicker kind={kind} onPick={setKind} />
 
-        <section aria-label={meta.label} className="flex min-w-0 flex-1 flex-col gap-5">
+        <section aria-label="Selected report" className="flex min-w-0 flex-1 flex-col gap-5">
           <Panel className="flex flex-col gap-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex min-w-0 items-start gap-3">

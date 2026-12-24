@@ -75,3 +75,43 @@ test("report headline figures match the report table", async ({ page }) => {
   await expect(figures.getByText(salesTotal, { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Top products by sales" })).toBeVisible();
 });
+
+test.describe("reports on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("wide reports become cards that sort and page; short ones stay tables", async ({ page }) => {
+    await page.goto("/reports/?kind=stock_current");
+    const cards = page.getByRole("list", { name: "Current stock & valuation" });
+    await expect(cards.getByRole("listitem")).toHaveCount(25);
+    await expect(page.getByRole("region", { name: "Current stock & valuation" })).toBeHidden();
+    const pager = page.getByRole("navigation", { name: "Pages" });
+    await expect(pager.getByText("Page 1 of 10")).toBeVisible();
+
+    await page.getByLabel("Sort by").selectOption("stock");
+    await expect(cards.getByRole("listitem").first()).toContainText(/In stock\s*0/);
+    await page.getByRole("button", { name: /sort high to low/ }).click();
+    await expect(cards.getByRole("listitem").first()).not.toContainText(/In stock\s*0\b/);
+    await pager.getByRole("button", { name: "Next page" }).click();
+    await expect(pager.getByText("Page 2 of 10")).toBeVisible();
+
+    await page.getByRole("combobox", { name: "Report", exact: true }).selectOption("profit");
+    await expect(page.getByRole("region", { name: "Profit summary" })).toBeVisible();
+  });
+
+  test("no report makes the page scroll sideways", async ({ page }) => {
+    await page.goto("/reports/");
+    const kinds = await page
+      .getByLabel("Report")
+      .locator("optgroup > option")
+      .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
+    expect(kinds.length).toBe(14);
+    for (const kind of kinds) {
+      await page.getByRole("combobox", { name: "Report", exact: true }).selectOption(kind);
+      await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, kind).toBeLessThanOrEqual(0);
+    }
+  });
+});
