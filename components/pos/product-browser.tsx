@@ -6,6 +6,10 @@ import type { CatalogueProduct, VariationView } from "@/lib/data/views";
 import { formatMoney } from "@/lib/domain/money";
 import { Button, Empty, cx } from "@/components/ui";
 import { Plus, Search } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { matchCode } from "@/lib/domain/scan";
+import { useAuthed } from "@/lib/state/app-state";
+import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
 import { ProductPicture } from "@/components/product-art";
 
 interface BrowserProps {
@@ -49,6 +53,9 @@ export function ProductBrowser({
   const [colour, setColour] = useState<string | null>(null);
   const [variationId, setVariationId] = useState<string | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const { can } = useAuthed();
+  const router = useRouter();
   const pickerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -79,28 +86,49 @@ export function ProductBrowser({
     );
   }
 
-  // A scanner types the barcode and presses Enter: add that exact variation.
+  /** What a scanned or typed code does on the sell screen. */
+  function addByCode(code: string): ScanFeedback {
+    const m = matchCode(catalogue, code);
+    if (m.kind === "receipt")
+      return {
+        tone: "warn",
+        message: `${m.receiptNo} is a receipt. Use Returns to take items back.`,
+      };
+    if (m.kind === "unknown") {
+      const canCreate = can("products.edit") && can("prices.edit");
+      return {
+        tone: "bad",
+        message: `${m.code} is not in the catalogue.`,
+        action:
+          canCreate && inCart.size === 0
+            ? {
+                label: "Create a product with this barcode",
+                onClick: () => router.push(`/products/edit/?barcode=${encodeURIComponent(m.code)}`),
+              }
+            : undefined,
+      };
+    }
+    const { product: p, variation: v } = m;
+    const label = `${p.name} · ${v.size} · ${v.colour}`;
+    if (!v.active || !p.active) return { tone: "bad", message: `${label} is not for sale.` };
+    if (available(v) <= 0 && !allowOversell)
+      return { tone: "bad", message: `${label} is out of stock.` };
+    onAdd(v, p);
+    return { tone: "ok", message: `Added ${label}.` };
+  }
+
+  // A USB scanner types the barcode and presses Enter: add that exact variation.
   function onSearchKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key !== "Enter") return;
     const q = query.trim();
     if (!q) return;
-    for (const p of catalogue) {
-      const v = p.variations.find(
-        (x) => x.barcode === q || x.sku.toLowerCase() === q.toLowerCase(),
-      );
-      if (v) {
-        e.preventDefault();
-        if (!v.active || !p.active)
-          setScanNote(`${p.name} · ${v.size} · ${v.colour} is not for sale.`);
-        else if (available(v) <= 0 && !allowOversell)
-          setScanNote(`${p.name} · ${v.size} · ${v.colour} is out of stock.`);
-        else {
-          onAdd(v, p);
-          setScanNote(`Added ${p.name} · ${v.size} · ${v.colour}.`);
-          setQuery("");
-        }
-        return;
-      }
+    const m = matchCode(catalogue, q);
+    if (m.kind === "variation") {
+      e.preventDefault();
+      const r = addByCode(q);
+      setScanNote(r.message);
+      if (r.tone === "ok") setQuery("");
+      return;
     }
     if (products.length === 1) select(products[0]);
   }
@@ -113,25 +141,28 @@ export function ProductBrowser({
         <label htmlFor="pos-search" className="text-xs text-muted">
           Search or scan
         </label>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint"
-            aria-hidden
-          />
-          <input
-            id="pos-search"
-            ref={searchRef}
-            type="search"
-            autoComplete="off"
-            placeholder="Scan barcode, or type name or SKU"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setScanNote(null);
-            }}
-            onKeyDown={onSearchKey}
-            className="h-[52px] w-full rounded-[10px] border border-accent bg-panel pr-4 pl-12 text-base text-fg outline-none placeholder:text-faint"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint"
+              aria-hidden
+            />
+            <input
+              id="pos-search"
+              ref={searchRef}
+              type="search"
+              autoComplete="off"
+              placeholder="Scan barcode, or type name or SKU"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setScanNote(null);
+              }}
+              onKeyDown={onSearchKey}
+              className="h-[52px] w-full rounded-[10px] border border-accent bg-panel pr-4 pl-12 text-base text-fg outline-none placeholder:text-faint"
+            />
+          </div>
+          <ScanButton onClick={() => setScanning(true)} label="Scan" className="h-[52px]" />
         </div>
         <p aria-live="polite" className="m-0 min-h-4 text-xs text-muted">
           {scanNote}
@@ -345,6 +376,13 @@ export function ProductBrowser({
           </p>
         )}
       </div>
+      <ScannerDialog
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onCode={addByCode}
+        title="Scan items into the sale"
+        continuous
+      />
     </section>
   );
 }

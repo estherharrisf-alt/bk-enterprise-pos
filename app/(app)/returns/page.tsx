@@ -10,6 +10,8 @@ import { METHOD_LABEL, formatMoney, methodCurrency, roundDiv } from "@/lib/domai
 import { shortReceiptNo } from "@/lib/domain/sale";
 import { addDays, formatDateTime, startOfDay } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
+import { matchCode } from "@/lib/domain/scan";
 import { Thumb, useCatalogueIndex } from "@/components/product-thumb";
 import {
   Button,
@@ -272,6 +274,7 @@ function NewReturn({ sale, onDone }: { sale: SaleView; onDone: () => void }) {
 
 function FindSale({ onPick }: { onPick: (id: ID) => void }) {
   const [q, setQ] = useState("");
+  const [scanning, setScanning] = useState(false);
   const range = useMemo(() => {
     const today = startOfDay(new Date());
     return { from: addDays(today, -90), to: addDays(today, 1) };
@@ -287,22 +290,46 @@ function FindSale({ onPick }: { onPick: (id: ID) => void }) {
         (s.customerName ?? "").toUpperCase().includes(term),
     )
     .slice(0, 8);
+
+  function onScan(code: string): ScanFeedback {
+    const m = matchCode([], code);
+    if (m.kind !== "receipt")
+      return {
+        tone: "warn",
+        message: "That is not a receipt barcode. Scan the barcode at the bottom of the receipt.",
+      };
+    const sale = (sales.data ?? []).find((x) => x.receiptNo === m.receiptNo);
+    if (!sale) return { tone: "bad", message: `No sale ${m.receiptNo} in the last 90 days.` };
+    onPick(sale.id);
+    return { tone: "ok", message: `Opened ${shortReceiptNo(sale.receiptNo)}.`, done: true };
+  }
+
   return (
     <Panel>
       <PanelTitle>Start a return</PanelTitle>
-      <label className="relative block max-w-md">
-        <span className="sr-only">Receipt number or customer</span>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint"
-          aria-hidden
-        />
-        <TextInput
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Receipt number (BK-…) or customer name"
-          className="pl-10"
-        />
-      </label>
+      <div className="flex max-w-xl gap-2">
+        <label className="relative block flex-1">
+          <span className="sr-only">Receipt number or customer</span>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint"
+            aria-hidden
+          />
+          <TextInput
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Receipt number (BK-…) or customer name"
+            className="pl-10"
+          />
+        </label>
+        <ScanButton onClick={() => setScanning(true)} label="Scan receipt" />
+      </div>
+      <ScannerDialog
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onCode={onScan}
+        title="Scan the receipt barcode"
+        hint="Hold the barcode at the bottom of the receipt inside the frame."
+      />
       <p className="mt-2 mb-3 text-xs text-faint">
         Sales from the last 90 days. You can also start from a receipt with “Return items”.
       </p>

@@ -2,7 +2,7 @@
 
 import { Suspense, useId, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ImagePlus, Plus, Trash2, Wand2 } from "lucide-react";
+import { ArrowLeft, Camera, ImagePlus, Plus, Trash2, Wand2 } from "lucide-react";
 import type { ID } from "@/lib/types";
 import type { CatalogueProduct } from "@/lib/data/views";
 import type { ProductInput } from "@/lib/data/ops";
@@ -10,6 +10,8 @@ import { convert, formatMoney, formatRate, parseAmount, toInputValue } from "@/l
 import { useAuthed, useQuery } from "@/lib/state/app-state";
 import { ProductPicture } from "@/components/product-art";
 import { toProductPhoto } from "@/components/photo";
+import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
+import { matchCode, normaliseCode } from "@/lib/domain/scan";
 import {
   Button,
   Dialog,
@@ -128,7 +130,15 @@ function rowsFrom(p: CatalogueProduct): Row[] {
 
 const cell = "min-h-11 px-2.5 text-sm";
 
-function ProductForm({ product }: { product?: CatalogueProduct }) {
+function ProductForm({
+  product,
+  catalogue,
+  initialBarcode,
+}: {
+  product?: CatalogueProduct;
+  catalogue: CatalogueProduct[];
+  initialBarcode?: string;
+}) {
   const { repo, session, settings, can } = useAuthed();
   const router = useRouter();
   const toast = useToast();
@@ -152,6 +162,9 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
   /** undefined = unchanged, null = remove, string = new photo. */
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
+  /** A barcode scanned elsewhere, waiting for the first size and colour row. */
+  const [pendingBarcode, setPendingBarcode] = useState(product ? "" : (initialBarcode ?? ""));
+  const [scanRow, setScanRow] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>(() => (product ? rowsFrom(product) : []));
   const [gridSizes, setGridSizes] = useState("");
   const [gridColours, setGridColours] = useState("");
@@ -189,10 +202,46 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
     for (const c of colours)
       for (const s of sizes)
         if (!have.has(`${s.toLowerCase()}|${c.toLowerCase()}`)) add.push(blankRow(sku, s, c));
-    setRows((rs) => [...rs, ...add]);
+    setRows((rs) => [...rs, ...adoptPending(add)]);
     setGridSizes("");
     setGridColours("");
     setError(null);
+  }
+
+  /** Gives a scanned-in barcode to the first new row that has none. */
+  function adoptPending(add: Row[]): Row[] {
+    if (!pendingBarcode || add.length === 0) return add;
+    const i = add.findIndex((r) => !r.barcode);
+    if (i < 0) return add;
+    setPendingBarcode("");
+    return add.map((r, j) => (j === i ? { ...r, barcode: pendingBarcode } : r));
+  }
+
+  /** A barcode scanned for one size and colour row. */
+  function onRowScan(code: string): ScanFeedback {
+    const row = rows.find((r) => r.key === scanRow);
+    if (!row) return { tone: "bad", message: "That row is no longer here.", done: true };
+    const clean = normaliseCode(code);
+    const m = matchCode(catalogue, clean);
+    if (m.kind === "receipt")
+      return { tone: "warn", message: `${m.receiptNo} is a receipt barcode, not a product's.` };
+    if (m.kind === "variation" && m.variation.id !== row.id)
+      return {
+        tone: "bad",
+        message: `${clean} is already on ${m.product.name} · ${m.variation.size} · ${m.variation.colour}.`,
+      };
+    const twin = rows.find((r) => r.key !== row.key && normaliseCode(r.barcode) === clean);
+    if (twin)
+      return {
+        tone: "bad",
+        message: `${clean} is already on ${twin.size} · ${twin.colour} in this product.`,
+      };
+    update(row.key, { barcode: clean });
+    return {
+      tone: "ok",
+      message: `Barcode ${clean} set for ${row.size} · ${row.colour}. Save to keep it.`,
+      done: true,
+    };
   }
 
   function suggestLrd() {
@@ -332,10 +381,24 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
             <div className="flex flex-wrap gap-2">
               <label className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line-strong px-3 text-sm font-semibold text-fg transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-raised">
                 <ImagePlus className="size-4" aria-hidden />
-                {shownPhoto ? "Change photo" : "Add photo"}
+                {shownPhoto ? "Change photo" : "Choose photo"}
                 <input
                   type="file"
                   accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    void pickPhoto(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line-strong px-3 text-sm font-semibold text-fg transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-accent hover:bg-raised">
+                <Camera className="size-4" aria-hidden />
+                Take photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
                   className="sr-only"
                   onChange={(e) => {
                     void pickPhoto(e.target.files?.[0]);
@@ -450,6 +513,12 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
         >
           Sizes, colours and prices
         </PanelTitle>
+        {pendingBarcode && (
+          <p className="mt-0 mb-4 rounded-lg bg-gold-tint px-3 py-2 text-sm text-fg-2">
+            Scanned barcode <strong className="font-mono">{pendingBarcode}</strong> will go on the
+            first size and colour you add.
+          </p>
+        )}
         {!canPrice && (
           <p className="mt-0 mb-4 text-sm text-muted">
             Prices are set by the owner or a manager. You can update names, barcodes and reorder
@@ -477,7 +546,10 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
             <Button variant="outline-accent" onClick={addGrid}>
               Add every size × colour
             </Button>
-            <Button variant="ghost" onClick={() => setRows((rs) => [...rs, blankRow(sku)])}>
+            <Button
+              variant="ghost"
+              onClick={() => setRows((rs) => [...rs, ...adoptPending([blankRow(sku)])])}
+            >
               <Plus className="size-4" aria-hidden />
               One row
             </Button>
@@ -561,13 +633,20 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
                         />
                       </td>
                       <td>
-                        <TextInput
-                          aria-label={`Barcode for ${label}`}
-                          value={r.barcode}
-                          placeholder="Scan or leave blank"
-                          className={cx(cell, "w-40")}
-                          onChange={(e) => update(r.key, { barcode: e.target.value.trim() })}
-                        />
+                        <span className="flex items-center gap-1.5">
+                          <TextInput
+                            aria-label={`Barcode for ${label}`}
+                            value={r.barcode}
+                            placeholder="Scan or leave blank"
+                            className={cx(cell, "w-40")}
+                            onChange={(e) => update(r.key, { barcode: e.target.value.trim() })}
+                          />
+                          <ScanButton
+                            compact
+                            label={`Scan barcode for ${label}`}
+                            onClick={() => setScanRow(r.key)}
+                          />
+                        </span>
                       </td>
                       <td>
                         <TextInput
@@ -672,6 +751,12 @@ function ProductForm({ product }: { product?: CatalogueProduct }) {
         </Button>
       </div>
 
+      <ScannerDialog
+        open={scanRow !== null}
+        onClose={() => setScanRow(null)}
+        onCode={onRowScan}
+        title="Scan the barcode on the tag"
+      />
       <Dialog
         open={newCat !== null}
         onClose={() => setNewCat(null)}
@@ -730,7 +815,14 @@ function ProductEdit() {
       </div>
     );
   // Re-mount the form when switching products or after a save, so it starts from stored values.
-  return <ProductForm key={`${id ?? "new"}-${product?.updatedAt ?? ""}`} product={product} />;
+  return (
+    <ProductForm
+      key={`${id ?? "new"}-${product?.updatedAt ?? ""}`}
+      product={product}
+      catalogue={catalogue.data}
+      initialBarcode={id ? undefined : (params.get("barcode") ?? undefined)}
+    />
+  );
 }
 
 export default function ProductEditPage() {

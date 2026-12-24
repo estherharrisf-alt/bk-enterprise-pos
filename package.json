@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-zxing.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-zxing.mjs",
     "build": "next build",
     "lint": "eslint",
     "format": "prettier --write .",
@@ -13,6 +15,7 @@
     "preview": "node scripts/serve-out.mjs"
   },
   "dependencies": {
+    "barcode-detector": "3.2.6",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",

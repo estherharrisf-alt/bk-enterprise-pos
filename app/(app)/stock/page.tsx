@@ -13,6 +13,8 @@ import { useAuthed, useQuery } from "@/lib/state/app-state";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
 import { ProductPicture } from "@/components/product-art";
 import { VariationPicker } from "@/components/variation-picker";
+import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
+import { matchCode } from "@/lib/domain/scan";
 import {
   Button,
   Empty,
@@ -55,6 +57,26 @@ function Levels({
   const { can } = useAuthed();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<StatusFilter>(initialStatus);
+  const [scanning, setScanning] = useState(false);
+
+  function onScan(code: string): ScanFeedback {
+    const m = matchCode(catalogue, code);
+    if (m.kind !== "variation")
+      return {
+        tone: "bad",
+        message:
+          m.kind === "receipt"
+            ? `${m.receiptNo} is a receipt, not an item.`
+            : `${m.code} is not in the catalogue.`,
+      };
+    setStatus("all");
+    setQ(m.variation.sku);
+    return {
+      tone: "ok",
+      message: `${m.product.name} · ${m.variation.size} · ${m.variation.colour}: ${m.variation.stock} in stock.`,
+      done: true,
+    };
+  }
   const showCost = can("costs.view");
   const rows = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -99,6 +121,13 @@ function Levels({
             className="pl-10"
           />
         </label>
+        <ScanButton onClick={() => setScanning(true)} label="Scan" />
+        <ScannerDialog
+          open={scanning}
+          onClose={() => setScanning(false)}
+          onCode={onScan}
+          title="Look up stock by barcode"
+        />
         <Segmented
           label="Stock status"
           value={status}

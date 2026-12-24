@@ -189,7 +189,7 @@ test("a product photo is resized, saved, and shown on products and the sell scre
     }),
     "base64",
   );
-  await page.getByLabel("Add photo").setInputFiles({
+  await page.getByLabel("Choose photo").setInputFiles({
     name: "cap.png",
     mimeType: "image/png",
     buffer: png,

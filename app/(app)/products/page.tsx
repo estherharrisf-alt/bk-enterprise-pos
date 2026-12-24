@@ -19,6 +19,9 @@ import {
   cx,
 } from "@/components/ui";
 import { ProductPicture } from "@/components/product-art";
+import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
+import { matchCode } from "@/lib/domain/scan";
+import { useRouter } from "next/navigation";
 
 function priceRange(p: CatalogueProduct, cur: "USD" | "LRD") {
   const vals = p.variations.map((v) => (cur === "USD" ? v.priceUsd : v.priceLrd));
@@ -139,6 +142,35 @@ export default function ProductsPage() {
   const [cat, setCat] = useState("all");
   const [show, setShow] = useState<"active" | "all" | "inactive">("active");
   const [view, setView] = useState<"cards" | "list">("cards");
+  const [scanning, setScanning] = useState(false);
+  const router = useRouter();
+
+  function onScan(code: string): ScanFeedback {
+    const m = matchCode(catalogue.data ?? [], code);
+    if (m.kind === "variation") {
+      const label = `${m.product.name} · ${m.variation.size} · ${m.variation.colour}`;
+      if (can("products.edit")) router.push(`/products/edit/?id=${m.product.id}`);
+      else {
+        setCat("all");
+        setShow("all");
+        setQ(code);
+      }
+      return { tone: "ok", message: `Found ${label}.`, done: true };
+    }
+    if (m.kind === "receipt")
+      return { tone: "warn", message: `${m.receiptNo} is a receipt, not a product.` };
+    return {
+      tone: "bad",
+      message: `${m.code} is not in the catalogue.`,
+      action:
+        can("products.edit") && can("prices.edit")
+          ? {
+              label: "Create a product with this barcode",
+              onClick: () => router.push(`/products/edit/?barcode=${encodeURIComponent(m.code)}`),
+            }
+          : undefined,
+    };
+  }
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -196,6 +228,7 @@ export default function ProductsPage() {
             className="pl-10"
           />
         </label>
+        <ScanButton onClick={() => setScanning(true)} label="Scan" />
         <label className="flex items-center gap-2 text-sm text-muted">
           Show
           <Select
@@ -340,6 +373,12 @@ export default function ProductsPage() {
           </tbody>
         </TableWrap>
       )}
+      <ScannerDialog
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onCode={onScan}
+        title="Find a product by barcode"
+      />
       <p className="m-0 text-xs text-faint">
         {list.length} of {catalogue.data?.length ?? 0} products · Demo data — products and prices
         are examples only.

@@ -184,6 +184,38 @@ before the first paint, so the page never flashes the wrong theme.
   data (up to about 225 KB) and records photo changes in the audit log. Photos live in the
   browser with the rest of the demo data.
 
+## Camera scanning
+
+A **Scan** button opens the phone or laptop camera on:
+
+- **Sell:** continuous; each item is added as it is read.
+- **Products:** finds the item, or offers to create a product carrying the scanned barcode.
+- **Product form:** fills a size and colour's barcode, and refuses one already in use.
+- **Stock and Purchases:** picks the item, through the shared item picker.
+- **Returns:** a receipt's barcode opens that sale.
+
+How it reads codes:
+
+- Codes are matched by barcode, then SKU, and receipt numbers are recognised (`lib/domain/scan.ts`).
+- Reads EAN-13/8, UPC-A/E, Code 128 and 39, and QR. A UPC-A code matches its EAN-13 form.
+- Repeat reads of the same code within 1.5 seconds are ignored.
+- **Built-in detection** is used where the browser has it and reads tag barcodes (Chrome on Android).
+- **Elsewhere** (notably iPhone and iPad), a ZXing WebAssembly decoder (`barcode-detector`) is
+  loaded the first time the scanner opens.
+- **Self-hosted engine.** `npm run build` copies the decoder's engine (about 400 KB compressed)
+  into `public/zxing/` after checking its SHA-256 checksum, and the app loads it from there. The
+  library's default jsDelivr CDN is never contacted.
+
+Practicalities:
+
+- Camera access needs a secure (https) address; Vercel and `localhost` qualify.
+- "Type the code instead" is always available, and a USB barcode scanner still works in the Sell
+  search box.
+- The camera stops when the scanner closes or the tab is hidden.
+- Scanning cannot look up a product's name or price: clothing barcodes are not in public
+  databases, and the app makes no network calls. "Take photo" on the product form opens the
+  phone camera for the picture.
+
 ## Accessibility
 
 Colours meet WCAG AA contrast on the black, gold and white palette; touch targets are at
