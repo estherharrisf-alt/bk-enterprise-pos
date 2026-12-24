@@ -6,12 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Search } from "lucide-react";
 import type { ID, PaymentMethod, ReturnCondition, ReturnOutcome } from "@/lib/types";
 import type { ReturnView, SaleView } from "@/lib/data/views";
-import { METHOD_LABEL, formatMoney, methodCurrency, roundDiv } from "@/lib/domain/money";
+import { METHOD_LABEL, convert, formatMoney, methodCurrency, roundDiv } from "@/lib/domain/money";
 import { shortReceiptNo } from "@/lib/domain/sale";
 import { addDays, formatDateTime, startOfDay } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
 import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
 import { matchCode } from "@/lib/domain/scan";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { Thumb, useCatalogueIndex } from "@/components/product-thumb";
 import {
   Button,
@@ -446,35 +447,66 @@ function ReturnsList() {
   const { can } = useAuthed();
   const returns = useQuery((r, s) => r.listReturns(s), []);
   const [deciding, setDeciding] = useState<ReturnView | null>(null);
+  const [status, setStatus] = useState<"all" | ReturnView["status"]>("all");
+  const list = useMemo(
+    () => (returns.data ?? []).filter((r) => status === "all" || r.status === status),
+    [returns.data, status],
+  );
+  const STATUS_ORDER = { pending: 0, approved: 1, rejected: 2 } as const;
+  const t = useTable(list, {
+    sorters: {
+      // Pending first; the stable sort keeps the newest-first order within a status.
+      status: (r) => STATUS_ORDER[r.status],
+      when: (r) => r.timestamp,
+      sale: (r) => r.receiptNo,
+      outcome: (r) => OUTCOME_LABEL[r.outcome],
+      value: (r) => convert(r.value, r.currency, "USD", r.exchangeRate),
+    },
+    initialSort: { key: "status", dir: "asc" },
+    resetKey: status,
+  });
   if (returns.error) return <ErrorNote error={returns.error} onRetry={returns.reload} />;
   if (!returns.data) return <Loading />;
-  const list = [...returns.data].sort(
-    (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
-  );
   return (
     <Panel>
-      <PanelTitle>Returns</PanelTitle>
+      <PanelTitle
+        action={
+          <label className="flex items-center gap-2 text-sm font-normal text-muted">
+            Show
+            <Select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as typeof status)}
+              className="w-auto"
+            >
+              <option value="all">All returns</option>
+              <option value="pending">Waiting for inspection</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </Select>
+          </label>
+        }
+      >
+        Returns
+      </PanelTitle>
       {list.length === 0 ? (
-        <Empty title="No returns yet" />
+        <Empty title={returns.data.length === 0 ? "No returns yet" : "No returns match"} />
       ) : (
         <TableWrap label="Returns">
           <thead>
             <tr>
-              <th scope="col">Return</th>
-              <th scope="col">Sale</th>
+              <SortTh label="Return" sortKey="when" {...t.th} />
+              <SortTh label="Sale" sortKey="sale" {...t.th} />
               <th scope="col">Items</th>
-              <th scope="col">Outcome</th>
-              <th scope="col" className="text-right">
-                Value
-              </th>
-              <th scope="col">Status</th>
+              <SortTh label="Outcome" sortKey="outcome" {...t.th} />
+              <SortTh label="Value" sortKey="value" align="right" {...t.th} />
+              <SortTh label="Status" sortKey="status" {...t.th} />
               <th scope="col">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {list.map((r) => (
+            {t.rows.map((r) => (
               <tr key={r.id}>
                 <td className="whitespace-nowrap">
                   <span className="font-semibold text-fg">{r.returnNo}</span>
@@ -528,6 +560,9 @@ function ReturnsList() {
           </tbody>
         </TableWrap>
       )}
+      <div className="mt-3">
+        <Pagination pager={t.pager} noun="returns" />
+      </div>
       {deciding && <DecideDialog r={deciding} onClose={() => setDeciding(null)} />}
     </Panel>
   );

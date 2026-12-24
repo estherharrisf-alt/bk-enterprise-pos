@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { ViewTransition, useEffect, useState, type ReactNode } from "react";
 import { LogOut, Menu, ShieldAlert, X } from "lucide-react";
 import { useApp, useQuery } from "@/lib/state/app-state";
 import { can } from "@/lib/domain/permissions";
@@ -18,12 +18,12 @@ import { StatusPills } from "./status-pills";
 
 function Brand({ compact }: { compact?: boolean }) {
   return (
-    <div className={cx("flex gap-2.5", compact ? "items-center" : "flex-col px-2 pb-6")}>
+    <div className={cx("flex items-center gap-3", compact ? "" : "px-2 pb-5")}>
       <Image
         src="/bk-logo-192.jpg"
         alt="BK's Perfect Fit Collections logo"
-        width={compact ? 40 : 72}
-        height={compact ? 40 : 72}
+        width={compact ? 40 : 52}
+        height={compact ? 40 : 52}
         className="rounded-full object-cover shadow-[0_0_0_2px_var(--color-gold)]"
         priority
       />
@@ -31,7 +31,7 @@ function Brand({ compact }: { compact?: boolean }) {
         <div
           className={cx(
             "font-display font-bold text-accent",
-            compact ? "text-lg" : "text-[22px]",
+            compact ? "text-lg" : "text-[19px]",
             "leading-[1.1]",
           )}
         >
@@ -49,43 +49,44 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const router = useRouter();
   if (!user) return null;
   return (
-    <nav aria-label="Main" className="flex h-full flex-col gap-1 overflow-y-auto px-4 py-6">
+    <nav aria-label="Main" className="flex h-full flex-col px-4 pt-6 pb-4">
       <Brand />
-      {NAV.map(({ section, items }) => {
-        const visible = items.filter((i) => can(user.role, i.permission));
-        if (visible.length === 0) return null;
-        return (
-          <div key={section} className="mb-2 flex flex-col gap-1">
-            <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
-              {section}
+      {/* Only the links scroll on short screens; the logo and the footer stay put. */}
+      <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pb-4 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]">
+        {NAV.map(({ section, items }) => {
+          const visible = items.filter((i) => can(user.role, i.permission));
+          if (visible.length === 0) return null;
+          return (
+            <div key={section} className="mb-2 flex flex-col gap-1">
+              <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
+                {section}
+              </div>
+              {visible.map((i) => {
+                const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
+                const Icon = i.icon;
+                return (
+                  <Link
+                    key={i.href}
+                    href={i.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cx(
+                      "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors",
+                      active
+                        ? "bg-gold font-semibold text-ink hover:text-ink"
+                        : "text-fg-2 hover:bg-raised hover:text-fg",
+                    )}
+                  >
+                    <Icon className="size-[18px] shrink-0" aria-hidden />
+                    {i.label}
+                  </Link>
+                );
+              })}
             </div>
-            {visible.map((i) => {
-              const active = pathname === i.href || pathname.startsWith(`${i.href}/`);
-              const Icon = i.icon;
-              return (
-                <Link
-                  key={i.href}
-                  href={i.href}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cx(
-                    "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors",
-                    active
-                      ? "bg-gold font-semibold text-ink hover:text-ink"
-                      : "text-fg-2 hover:bg-raised hover:text-fg",
-                  )}
-                >
-                  <Icon className="size-[18px] shrink-0" aria-hidden />
-                  {i.label}
-                </Link>
-              );
-            })}
-          </div>
-        );
-      })}
-      <div className="flex-1" />
-      <div className="mt-4 flex flex-col gap-3 border-t border-line-soft pt-4">
-        <ThemeToggle labels />
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-col gap-2 border-t border-line-soft pt-3">
         <div className="flex items-center gap-3 pl-1">
           <span
             aria-hidden
@@ -122,7 +123,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const shift = useQuery((repo, s) => repo.getOpenShift(s), []);
   if (!settings || !user) return null;
   return (
-    <header className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3 sm:px-6">
+    <header className="no-print sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel/90 px-4 py-2.5 backdrop-blur-md sm:px-6 [view-transition-name:app-header]">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
         <button
           type="button"
@@ -140,7 +141,10 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
         )}
         <span>Rate: 1 USD = {formatRate(settings.currentRate)} LRD</span>
       </div>
-      <StatusPills />
+      <div className="flex items-center gap-3">
+        <StatusPills />
+        <ThemeToggle />
+      </div>
     </header>
   );
 }
@@ -235,8 +239,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar onMenu={() => setMenuOpen(true)} />
-          <main id="main" className="flex-1">
-            {allowed ? children : <Forbidden />}
+          <main id="main" className="flex-1 animate-fade">
+            {/* Each page fades and lifts in; keyed by path so a new page is an enter/exit pair. */}
+            <ViewTransition
+              key={pathname}
+              name="page-content"
+              share="page"
+              enter="page"
+              exit="page"
+              default="none"
+            >
+              <div>{allowed ? children : <Forbidden />}</div>
+            </ViewTransition>
           </main>
         </div>
       </div>

@@ -238,7 +238,7 @@ export default function DashboardPage() {
 
       <section
         aria-label="Key figures"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 [&>*]:animate-rise [&>*:nth-child(2)]:[animation-delay:60ms] [&>*:nth-child(3)]:[animation-delay:120ms] [&>*:nth-child(4)]:[animation-delay:180ms]"
       >
         <Tile
           icon={<CreditCard className="size-5" />}

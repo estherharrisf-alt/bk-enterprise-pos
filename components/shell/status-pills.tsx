@@ -1,16 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pill } from "@/components/ui";
+import { cx } from "@/components/ui";
 
-function Dot({ className }: { className: string }) {
-  return <span aria-hidden className={`inline-block size-2 rounded-full ${className}`} />;
-}
-
-/**
- * Shows that selling does not depend on a connection: the demo keeps all data
- * on this device, and the internet indicator reflects the browser's real state.
- */
+/** Shows that selling does not depend on a connection; reflects the browser's real state. */
 export function StatusPills() {
   const [online, setOnline] = useState(true);
   useEffect(() => {
@@ -24,14 +17,15 @@ export function StatusPills() {
     };
   }, []);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Pill tone="ok">
-        <Dot className="bg-ok" />
-        Data saved on this device
-      </Pill>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1 text-xs text-muted">
-        {online ? "Internet on · not needed to sell" : "Internet offline · selling still works"}
-      </span>
-    </div>
+    <span
+      role="status"
+      className="hidden items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs text-muted sm:inline-flex"
+    >
+      <span
+        aria-hidden
+        className={cx("inline-block size-1.5 rounded-full", online ? "bg-ok" : "bg-warn")}
+      />
+      {online ? "Online · not needed to sell" : "Offline · selling still works"}
+    </span>
   );
 }

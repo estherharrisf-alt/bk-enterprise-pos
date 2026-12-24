@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { CashUpChannel, Currency } from "@/lib/types";
 import type { ShiftSummary } from "@/lib/data/views";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { CASHUP_CHANNELS, LRD_DENOMINATIONS, countStatus, notesTotal } from "@/lib/domain/cashup";
 import { formatMoney, formatPlain, parseAmount, toInputValue } from "@/lib/domain/money";
 import { formatLongDate, formatTime, formatDateTime } from "@/lib/domain/time";
@@ -19,6 +20,7 @@ import {
   Panel,
   PanelTitle,
   Pill,
+  Select,
   TableWrap,
   TextArea,
   cx,
@@ -374,13 +376,49 @@ function NoteRow({
 function ShiftHistory() {
   const { can } = useAuthed();
   const shifts = useQuery((r, s) => r.listShifts(s), []);
+  const [result, setResult] = useState<"all" | "open" | "balanced" | "short">("all");
+  const list = useMemo(
+    () =>
+      (shifts.data ?? []).filter((s) => {
+        if (result === "all") return true;
+        if (result === "open") return s.status === "open";
+        const off = (s.counts ?? []).some((c) => c.difference !== 0);
+        return s.status !== "open" && (result === "short" ? off : !off);
+      }),
+    [shifts.data, result],
+  );
+  const t = useTable(list, {
+    sorters: {
+      opened: (s) => s.openedAt,
+      cashier: (s) => s.userName,
+      sales: (s) => s.salesCount,
+    },
+    initialSort: { key: "opened", dir: "desc" },
+    pageSize: 25,
+    resetKey: result,
+  });
   if (shifts.loading) return <Loading />;
   if (shifts.error) return <ErrorNote error={shifts.error} />;
-  const list = (shifts.data ?? []).slice(0, 14);
   return (
     <Panel>
-      <PanelTitle>
-        {can("shift.review_all") ? "Recent shifts · all tills" : "Your recent shifts"}
+      <PanelTitle
+        action={
+          <label className="flex items-center gap-2 text-sm font-normal text-muted">
+            Show
+            <Select
+              value={result}
+              onChange={(e) => setResult(e.target.value as typeof result)}
+              className="w-auto"
+            >
+              <option value="all">All shifts</option>
+              <option value="open">Still open</option>
+              <option value="balanced">Balanced</option>
+              <option value="short">Over or short</option>
+            </Select>
+          </label>
+        }
+      >
+        {can("shift.review_all") ? "Shifts · all tills" : "Your shifts"}
       </PanelTitle>
       {list.length === 0 ? (
         <Empty title="No shifts yet" />
@@ -388,18 +426,16 @@ function ShiftHistory() {
         <TableWrap>
           <thead>
             <tr>
-              <th scope="col">Opened</th>
+              <SortTh label="Opened" sortKey="opened" {...t.th} />
               <th scope="col">Closed</th>
-              <th scope="col">Cashier</th>
-              <th scope="col" className="text-right">
-                Sales
-              </th>
+              <SortTh label="Cashier" sortKey="cashier" {...t.th} />
+              <SortTh label="Sales" sortKey="sales" align="right" {...t.th} />
               <th scope="col">Result</th>
               <th scope="col">Note</th>
             </tr>
           </thead>
           <tbody>
-            {list.map((s) => {
+            {t.rows.map((s) => {
               const diffs = (s.counts ?? []).filter((c) => c.difference !== 0);
               return (
                 <tr key={s.id}>
@@ -438,6 +474,9 @@ function ShiftHistory() {
           </tbody>
         </TableWrap>
       )}
+      <div className="mt-3">
+        <Pagination pager={t.pager} noun="shifts" />
+      </div>
     </Panel>
   );
 }

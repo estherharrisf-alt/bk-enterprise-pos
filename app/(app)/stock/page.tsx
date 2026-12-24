@@ -15,6 +15,7 @@ import { ProductPicture } from "@/components/product-art";
 import { VariationPicker } from "@/components/variation-picker";
 import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
 import { matchCode } from "@/lib/domain/scan";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import {
   Button,
   Empty,
@@ -78,7 +79,7 @@ function Levels({
     };
   }
   const showCost = can("costs.view");
-  const rows = useMemo(() => {
+  const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     return catalogue
       .filter((p) => p.active)
@@ -102,8 +103,22 @@ function Levels({
         status === "all" ? a.sortKey.localeCompare(b.sortKey) : a.v.stock - b.v.stock,
       );
   }, [catalogue, q, status]);
-  const units = rows.reduce((a, r) => a + Math.max(0, r.v.stock), 0);
-  const value = rows.reduce((a, r) => a + Math.max(0, r.v.stock) * (r.v.avgCostUsd ?? 0), 0);
+  const STATUS_ORDER = { out: 0, low: 1, ok: 2 } as const;
+  const t = useTable(filtered, {
+    sorters: {
+      product: (r) => r.p.name,
+      size: (r) => r.v.size,
+      colour: (r) => r.v.colour,
+      sku: (r) => r.v.sku,
+      stock: (r) => r.v.stock,
+      reorder: (r) => r.p.reorderLevel,
+      cost: (r) => r.v.avgCostUsd,
+      status: (r) => STATUS_ORDER[r.v.status],
+    },
+    resetKey: `${q}|${status}`,
+  });
+  const units = filtered.reduce((a, r) => a + Math.max(0, r.v.stock), 0);
+  const value = filtered.reduce((a, r) => a + Math.max(0, r.v.stock) * (r.v.avgCostUsd ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -141,38 +156,30 @@ function Levels({
         />
       </div>
       <p className="m-0 text-sm text-muted">
-        {rows.length} variations · {units.toLocaleString("en-US")} units
+        {filtered.length} variations · {units.toLocaleString("en-US")} units
         {showCost ? ` · ${formatMoney(value, "USD")} at average cost` : ""}
       </p>
-      {rows.length === 0 ? (
+      {filtered.length === 0 ? (
         <Empty title="Nothing matches">Try another search or status.</Empty>
       ) : (
-        <TableWrap label="Stock levels" className="max-h-[65vh] overflow-auto">
+        <TableWrap label="Stock levels">
           <thead>
             <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Size</th>
-              <th scope="col">Colour</th>
-              <th scope="col">SKU</th>
-              <th scope="col" className="text-right">
-                In stock
-              </th>
-              <th scope="col" className="text-right">
-                Reorder at
-              </th>
-              {showCost && (
-                <th scope="col" className="text-right">
-                  Avg cost
-                </th>
-              )}
-              <th scope="col">Status</th>
+              <SortTh label="Product" sortKey="product" {...t.th} />
+              <SortTh label="Size" sortKey="size" {...t.th} />
+              <SortTh label="Colour" sortKey="colour" {...t.th} />
+              <SortTh label="SKU" sortKey="sku" {...t.th} />
+              <SortTh label="In stock" sortKey="stock" align="right" {...t.th} />
+              <SortTh label="Reorder at" sortKey="reorder" align="right" {...t.th} />
+              {showCost && <SortTh label="Avg cost" sortKey="cost" align="right" {...t.th} />}
+              <SortTh label="Status" sortKey="status" {...t.th} />
               <th scope="col">
                 <span className="sr-only">History</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ p, v }) => (
+            {t.rows.map(({ p, v }) => (
               <tr key={v.id}>
                 <td className="font-semibold whitespace-nowrap text-fg">
                   <span className="flex items-center gap-3">
@@ -228,6 +235,7 @@ function Levels({
           </tbody>
         </TableWrap>
       )}
+      <Pagination pager={t.pager} noun="variations" />
     </div>
   );
 }
@@ -247,7 +255,21 @@ function Movements({
     (r, s) => r.listMovements(s, variationId ? { variationId } : { range: dr.range }),
     [variationId, dr.range.from.getTime(), dr.range.to.getTime()],
   );
-  const list = (movements.data ?? []).filter((m) => type === "all" || m.type === type);
+  const list = useMemo(
+    () => (movements.data ?? []).filter((m) => type === "all" || m.type === type),
+    [movements.data, type],
+  );
+  const t = useTable(list, {
+    sorters: {
+      when: (m) => m.timestamp,
+      item: (m) => `${m.productName} ${m.size} ${m.colour}`,
+      type: (m) => MOVEMENT_LABEL[m.type],
+      change: (m) => m.quantity,
+      by: (m) => m.userName,
+    },
+    initialSort: { key: "when", dir: "desc" },
+    resetKey: `${variationId}|${type}|${dr.range.from.getTime()}|${dr.range.to.getTime()}`,
+  });
   return (
     <div className="flex flex-col gap-4">
       <Panel>
@@ -288,25 +310,23 @@ function Movements({
       ) : list.length === 0 ? (
         <Empty title="No stock movements">Nothing moved in this period.</Empty>
       ) : (
-        <TableWrap label="Stock movements" className="max-h-[65vh] overflow-auto">
+        <TableWrap label="Stock movements">
           <thead>
             <tr>
-              <th scope="col">When</th>
-              <th scope="col">Item</th>
-              <th scope="col">Type</th>
+              <SortTh label="When" sortKey="when" {...t.th} />
+              <SortTh label="Item" sortKey="item" {...t.th} />
+              <SortTh label="Type" sortKey="type" {...t.th} />
               <th scope="col">Reference</th>
-              <th scope="col" className="text-right">
-                Change
-              </th>
+              <SortTh label="Change" sortKey="change" align="right" {...t.th} />
               <th scope="col" className="text-right">
                 Before → after
               </th>
-              <th scope="col">By</th>
+              <SortTh label="By" sortKey="by" {...t.th} />
               <th scope="col">Reason</th>
             </tr>
           </thead>
           <tbody>
-            {list.slice(0, 400).map((m) => (
+            {t.rows.map((m) => (
               <tr key={m.id}>
                 <td className="whitespace-nowrap text-muted">{formatDateTime(m.timestamp)}</td>
                 <td>
@@ -332,12 +352,7 @@ function Movements({
           </tbody>
         </TableWrap>
       )}
-      {list.length > 400 && (
-        <p className="m-0 text-xs text-faint">
-          Showing the newest 400 of {list.length}. Narrow the date range or pick one item to see
-          more.
-        </p>
-      )}
+      <Pagination pager={t.pager} noun="movements" />
     </div>
   );
 }

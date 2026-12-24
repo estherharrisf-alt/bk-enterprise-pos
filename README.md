@@ -160,7 +160,7 @@ Placeholders that need real information before this is used:
 
 ## Light and dark themes
 
-The theme switch (Light, Dark, Auto) is in the sidebar and on the sign-in screen. Auto
+The theme switch (Light, Dark, Auto) is in the top header and on the sign-in screen. Auto
 follows the device setting and is the default. The choice is a display preference kept in its own
 `localStorage` key, separate from the shop's data, and an inline script in `<head>` applies it
 before the first paint, so the page never flashes the wrong theme.
@@ -215,6 +215,21 @@ Practicalities:
 - Scanning cannot look up a product's name or price: clothing barcodes are not in public
   databases, and the app makes no network calls. "Take photo" on the product form opens the
   phone camera for the picture.
+
+## Tables, motion and layout
+
+- **Tables:** long tables sort by any column (click a header; screen readers hear the order) and
+  are paged, 25 rows per page by default. Changing a filter goes back to page 1. Sorting and
+  paging live in `lib/domain/table.ts` (tested) and `components/table-tools.tsx`.
+  - Mixed USD and LRD amounts sort by their USD value at each record's own rate.
+  - Money-account entries store no rate, so their amounts sort only when one account is chosen.
+- **Motion:**
+  - Pages fade in through React's `<ViewTransition>`.
+  - Dialogs, toasts, cards, buttons, the chart line and report bars have short, eased motion.
+  - Switching theme cross-fades.
+  - All of it is off when the device asks for reduced motion.
+- **Layout:** the header (with the theme switch) and the sidebar stay in place while the page
+  scrolls.
 
 ## Accessibility
 

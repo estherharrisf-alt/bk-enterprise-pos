@@ -8,6 +8,7 @@ import type { CustomerView } from "@/lib/data/views";
 import { formatMoney, parseAmount, toInputValue } from "@/lib/domain/money";
 import { formatDateTime } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import {
   Button,
   Dialog,
@@ -197,6 +198,11 @@ function PaymentDialog({ customer, onClose }: { customer: CustomerView; onClose:
 function CustomerDetail({ c, onBack }: { c: CustomerView; onBack: () => void }) {
   const { can } = useAuthed();
   const entries = useQuery((r, s) => r.listCustomerEntries(s, c.id), [c.id]);
+  const entryRows = useMemo(() => entries.data ?? [], [entries.data]);
+  const lt = useTable(entryRows, {
+    sorters: { when: (e) => e.timestamp, amount: (e) => e.amountLrd },
+    initialSort: { key: "when", dir: "desc" },
+  });
   const [dialog, setDialog] = useState<"edit" | "pay" | null>(null);
   const available = c.creditLimitLrd - Math.max(0, c.balanceLrd);
   return (
@@ -245,34 +251,37 @@ function CustomerDetail({ c, onBack }: { c: CustomerView; onBack: () => void }) 
         ) : entries.data.length === 0 ? (
           <p className="m-0 text-sm text-muted">No credit, payments or store credit yet.</p>
         ) : (
-          <TableWrap label="Customer account history">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">What</th>
-                <th scope="col">Reference</th>
-                <th scope="col">By</th>
-                <th scope="col" className="text-right">
-                  Amount
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.data.map((e) => (
-                <tr key={e.id}>
-                  <td className="whitespace-nowrap text-muted">{formatDateTime(e.timestamp)}</td>
-                  <td>{ENTRY_LABEL[e.type]}</td>
-                  <td className="text-muted">{e.reference || "—"}</td>
-                  <td className="text-muted">{e.userName}</td>
-                  <td
-                    className={`text-right tabular-nums ${e.amountLrd > 0 ? "text-warn" : "text-ok"}`}
-                  >
-                    {formatMoney(e.amountLrd, "LRD", { sign: true })}
-                  </td>
+          <>
+            <TableWrap label="Customer account history">
+              <thead>
+                <tr>
+                  <SortTh label="When" sortKey="when" {...lt.th} />
+                  <th scope="col">What</th>
+                  <th scope="col">Reference</th>
+                  <th scope="col">By</th>
+                  <SortTh label="Amount" sortKey="amount" align="right" {...lt.th} />
                 </tr>
-              ))}
-            </tbody>
-          </TableWrap>
+              </thead>
+              <tbody>
+                {lt.rows.map((e) => (
+                  <tr key={e.id}>
+                    <td className="whitespace-nowrap text-muted">{formatDateTime(e.timestamp)}</td>
+                    <td>{ENTRY_LABEL[e.type]}</td>
+                    <td className="text-muted">{e.reference || "—"}</td>
+                    <td className="text-muted">{e.userName}</td>
+                    <td
+                      className={`text-right tabular-nums ${e.amountLrd > 0 ? "text-warn" : "text-ok"}`}
+                    >
+                      {formatMoney(e.amountLrd, "LRD", { sign: true })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+            <div className="mt-3">
+              <Pagination pager={lt.pager} noun="entries" />
+            </div>
+          </>
         )}
         <p className="mt-3 mb-0 text-xs text-faint">
           Plus means the customer owes more; minus is a payment or store credit. USD credit sales
@@ -291,6 +300,7 @@ function Customers() {
   const { can } = useAuthed();
   const customers = useQuery((r, s) => r.listCustomers(s), []);
   const [q, setQ] = useState("");
+  const [show, setShow] = useState<"all" | "owes" | "over" | "credit" | "settled">("all");
   const [adding, setAdding] = useState(false);
   const id = params.get("id");
 
@@ -298,8 +308,29 @@ function Customers() {
     const term = q.trim().toLowerCase();
     return (customers.data ?? [])
       .filter((c) => !term || c.name.toLowerCase().includes(term) || c.phone.includes(term))
+      .filter((c) =>
+        show === "all"
+          ? true
+          : show === "owes"
+            ? c.balanceLrd > 0
+            : show === "over"
+              ? c.balanceLrd > c.creditLimitLrd
+              : show === "credit"
+                ? c.balanceLrd < 0
+                : c.balanceLrd === 0,
+      )
       .sort((a, b) => b.balanceLrd - a.balanceLrd || a.name.localeCompare(b.name));
-  }, [customers.data, q]);
+  }, [customers.data, q, show]);
+  const t = useTable(list, {
+    sorters: {
+      name: (c) => c.name,
+      phone: (c) => c.phone,
+      purchases: (c) => c.saleCount,
+      limit: (c) => c.creditLimitLrd,
+      balance: (c) => c.balanceLrd,
+    },
+    resetKey: `${q}|${show}`,
+  });
   const owed = (customers.data ?? []).reduce((a, c) => a + Math.max(0, c.balanceLrd), 0);
   const selected = id ? customers.data?.find((c) => c.id === id) : undefined;
 
@@ -330,41 +361,51 @@ function Customers() {
         <CustomerDetail c={selected} onBack={() => router.push("/customers/")} />
       ) : (
         <>
-          <label className="relative max-w-md">
-            <span className="sr-only">Search customers</span>
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint"
-              aria-hidden
-            />
-            <TextInput
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search name or phone"
-              className="pl-10"
-            />
-          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="relative min-w-[240px] flex-[1_1_320px] max-w-md">
+              <span className="sr-only">Search customers</span>
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-faint"
+                aria-hidden
+              />
+              <TextInput
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search name or phone"
+                className="pl-10"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-muted">
+              Show
+              <Select
+                value={show}
+                onChange={(e) => setShow(e.target.value as typeof show)}
+                className="min-w-40"
+              >
+                <option value="all">All customers</option>
+                <option value="owes">Owes the shop</option>
+                <option value="over">Over credit limit</option>
+                <option value="credit">Has store credit</option>
+                <option value="settled">Settled</option>
+              </Select>
+            </label>
+          </div>
           {list.length === 0 ? (
             <Empty title="No customers match" />
           ) : (
             <TableWrap label="Customers">
               <thead>
                 <tr>
-                  <th scope="col">Customer</th>
-                  <th scope="col">Phone</th>
-                  <th scope="col" className="text-right">
-                    Purchases
-                  </th>
-                  <th scope="col" className="text-right">
-                    Credit limit
-                  </th>
-                  <th scope="col" className="text-right">
-                    Balance
-                  </th>
+                  <SortTh label="Customer" sortKey="name" {...t.th} />
+                  <SortTh label="Phone" sortKey="phone" {...t.th} />
+                  <SortTh label="Purchases" sortKey="purchases" align="right" {...t.th} />
+                  <SortTh label="Credit limit" sortKey="limit" align="right" {...t.th} />
+                  <SortTh label="Balance" sortKey="balance" align="right" {...t.th} />
                   <th scope="col">Status</th>
                 </tr>
               </thead>
               <tbody>
-                {list.map((c) => {
+                {t.rows.map((c) => {
                   const over = c.balanceLrd > c.creditLimitLrd;
                   return (
                     <tr key={c.id}>
@@ -402,6 +443,7 @@ function Customers() {
               </tbody>
             </TableWrap>
           )}
+          <Pagination pager={t.pager} noun="customers" />
         </>
       )}
       {adding && <CustomerDialog onClose={() => setAdding(false)} />}

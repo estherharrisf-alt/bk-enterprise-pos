@@ -48,7 +48,14 @@ export function setThemePref(pref: ThemePref) {
   } catch {
     // Storage unavailable: still switch for this visit.
   }
-  document.documentElement.setAttribute("data-theme", resolve(pref));
+  const apply = () => document.documentElement.setAttribute("data-theme", resolve(pref));
+  // Cross-fade between themes where the browser can, unless the user prefers less motion.
+  if (
+    document.startViewTransition &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    document.startViewTransition(apply);
+  else apply();
   emit();
 }
 

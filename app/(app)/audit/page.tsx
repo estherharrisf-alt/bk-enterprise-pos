@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { formatDateTime, inRange } from "@/lib/domain/time";
 import { useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
 import {
   Empty,
@@ -21,15 +22,12 @@ const area = (action: string) => {
   return a.charAt(0).toUpperCase() + a.slice(1);
 };
 
-const PAGE = 200;
-
 export default function AuditPage() {
   const audit = useQuery((r, s) => r.listAudit(s), []);
   const dr = useDateRange("month");
   const [user, setUser] = useState("all");
   const [kind, setKind] = useState("all");
   const [q, setQ] = useState("");
-  const [shown, setShown] = useState(PAGE);
 
   const users = useMemo(
     () => [...new Set((audit.data ?? []).map((a) => a.userName))].sort(),
@@ -49,6 +47,16 @@ export default function AuditPage() {
         (!term || a.detail.toLowerCase().includes(term) || a.action.includes(term)),
     );
   }, [audit.data, dr.range, user, kind, q]);
+  const t = useTable(list, {
+    sorters: {
+      when: (a) => a.timestamp,
+      who: (a) => a.userName,
+      action: (a) => a.action,
+    },
+    initialSort: { key: "when", dir: "desc" },
+    pageSize: 50,
+    resetKey: `${user}|${kind}|${q}|${dr.range.from.getTime()}|${dr.range.to.getTime()}`,
+  });
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8">
@@ -101,14 +109,14 @@ export default function AuditPage() {
           <TableWrap label="Audit log">
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col">Who</th>
-                <th scope="col">Action</th>
+                <SortTh label="When" sortKey="when" {...t.th} />
+                <SortTh label="Who" sortKey="who" {...t.th} />
+                <SortTh label="Action" sortKey="action" {...t.th} />
                 <th scope="col">Detail</th>
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, shown).map((a) => (
+              {t.rows.map((a) => (
                 <tr key={a.id}>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(a.timestamp)}</td>
                   <td className="whitespace-nowrap">{a.userName}</td>
@@ -118,18 +126,7 @@ export default function AuditPage() {
               ))}
             </tbody>
           </TableWrap>
-          <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
-            Showing {Math.min(shown, list.length)} of {list.length}.
-            {shown < list.length && (
-              <button
-                type="button"
-                onClick={() => setShown((n) => n + PAGE)}
-                className="min-h-11 rounded-lg border border-line px-4 text-fg hover:border-accent"
-              >
-                Show more
-              </button>
-            )}
-          </div>
+          <Pagination pager={t.pager} noun="entries" sizes={[50, 100, 200]} />
         </>
       )}
     </div>

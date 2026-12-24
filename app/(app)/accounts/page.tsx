@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { ArrowLeftRight, PiggyBank } from "lucide-react";
 import type { AccountEntryType, ID } from "@/lib/types";
 import type { AccountView } from "@/lib/data/views";
 import { convert, formatMoney, formatRate, parseAmount } from "@/lib/domain/money";
 import { formatDateTime } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
 import {
   Button,
@@ -237,6 +238,24 @@ export default function AccountsPage() {
     [accountId, dr.range.from.getTime(), dr.range.to.getTime()],
   );
   const owner = can("settings.manage");
+  const [entryType, setEntryType] = useState<string>("all");
+  const entryRows = useMemo(
+    () => (entries.data ?? []).filter((e) => entryType === "all" || e.type === entryType),
+    [entries.data, entryType],
+  );
+  // Amounts are only comparable within one account (one currency; entries store no rate).
+  const oneAccount = accountId !== "all";
+  const t = useTable(entryRows, {
+    sorters: {
+      when: (e) => e.timestamp,
+      account: (e) => e.accountName,
+      type: (e) => ENTRY_LABEL[e.type],
+      by: (e) => e.userName,
+      amount: (e) => (oneAccount ? e.amount : null),
+    },
+    initialSort: { key: "when", dir: "desc" },
+    resetKey: `${accountId}|${entryType}|${dr.range.from.getTime()}|${dr.range.to.getTime()}`,
+  });
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8">
@@ -295,48 +314,74 @@ export default function AccountsPage() {
               ? "All entries"
               : `Entries · ${accounts.data?.find((a) => a.id === accountId)?.name}`}
           </h2>
-          <DateRangeControl {...dr} />
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm text-muted">
+              Type
+              <Select
+                value={entryType}
+                onChange={(e) => setEntryType(e.target.value)}
+                className="w-auto"
+              >
+                <option value="all">All types</option>
+                {Object.entries(ENTRY_LABEL).map(([k, l]) => (
+                  <option key={k} value={k}>
+                    {l}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            <DateRangeControl {...dr} />
+          </div>
         </div>
         {entries.error ? (
           <ErrorNote error={entries.error} onRetry={entries.reload} />
         ) : !entries.data ? (
           <Loading />
-        ) : entries.data.length === 0 ? (
-          <Empty title="No entries in this period" />
+        ) : entryRows.length === 0 ? (
+          <Empty title="No entries match" />
         ) : (
-          <TableWrap label="Account entries" className="max-h-[60vh] overflow-auto">
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">Account</th>
-                <th scope="col">Type</th>
-                <th scope="col">Reference</th>
-                <th scope="col">By</th>
-                <th scope="col" className="text-right">
-                  Amount
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {entries.data.slice(0, 500).map((e) => (
-                <tr key={e.id}>
-                  <td className="whitespace-nowrap text-muted">{formatDateTime(e.timestamp)}</td>
-                  <td className="whitespace-nowrap">{e.accountName}</td>
-                  <td className="whitespace-nowrap">{ENTRY_LABEL[e.type]}</td>
-                  <td className="text-muted">{e.reference}</td>
-                  <td className="whitespace-nowrap text-muted">{e.userName}</td>
-                  <td
-                    className={cx(
-                      "text-right font-semibold tabular-nums whitespace-nowrap",
-                      e.amount < 0 ? "text-bad" : "text-ok",
-                    )}
-                  >
-                    {formatMoney(e.amount, e.currency, { sign: true })}
-                  </td>
+          <>
+            <TableWrap label="Account entries">
+              <thead>
+                <tr>
+                  <SortTh label="When" sortKey="when" {...t.th} />
+                  <SortTh label="Account" sortKey="account" {...t.th} />
+                  <SortTh label="Type" sortKey="type" {...t.th} />
+                  <th scope="col">Reference</th>
+                  <SortTh label="By" sortKey="by" {...t.th} />
+                  {oneAccount ? (
+                    <SortTh label="Amount" sortKey="amount" align="right" {...t.th} />
+                  ) : (
+                    <th scope="col" className="text-right">
+                      Amount
+                    </th>
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </TableWrap>
+              </thead>
+              <tbody>
+                {t.rows.map((e) => (
+                  <tr key={e.id}>
+                    <td className="whitespace-nowrap text-muted">{formatDateTime(e.timestamp)}</td>
+                    <td className="whitespace-nowrap">{e.accountName}</td>
+                    <td className="whitespace-nowrap">{ENTRY_LABEL[e.type]}</td>
+                    <td className="text-muted">{e.reference}</td>
+                    <td className="whitespace-nowrap text-muted">{e.userName}</td>
+                    <td
+                      className={cx(
+                        "text-right font-semibold tabular-nums whitespace-nowrap",
+                        e.amount < 0 ? "text-bad" : "text-ok",
+                      )}
+                    >
+                      {formatMoney(e.amount, e.currency, { sign: true })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+            <div className="mt-3">
+              <Pagination pager={t.pager} noun="entries" />
+            </div>
+          </>
         )}
       </Panel>
       {dialog === "transfer" && accounts.data && (

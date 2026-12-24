@@ -8,7 +8,7 @@ test.describe("follows the device until a choice is made", () => {
   test.use({ colorScheme: "dark" });
   test("dark device gives the dark theme", async ({ page }) => {
     await freshStart(page);
-    expect(await theme(page)).toBe("dark");
+    await expect.poll(() => theme(page)).toBe("dark");
     await expect(page.getByRole("radio", { name: /^Auto/ })).toBeChecked();
   });
 });
@@ -17,7 +17,7 @@ test.describe("light device", () => {
   test.use({ colorScheme: "light" });
   test("light device gives the light theme", async ({ page }) => {
     await freshStart(page);
-    expect(await theme(page)).toBe("light");
+    await expect.poll(() => theme(page)).toBe("light");
   });
 });
 
@@ -27,17 +27,17 @@ test.describe("choosing a theme", () => {
   test("the choice is kept across reloads and applied before the app loads", async ({ page }) => {
     await freshStart(page);
     await page.getByRole("radio", { name: "Dark" }).click();
-    expect(await theme(page)).toBe("dark");
+    await expect.poll(() => theme(page)).toBe("dark");
     await expect(page.getByRole("radio", { name: "Dark" })).toBeChecked();
 
     await page.reload();
-    expect(await theme(page)).toBe("dark");
+    await expect.poll(() => theme(page)).toBe("dark");
 
     // With every script bundle blocked, only the inline head script can set the theme:
     // proof that the page is themed before React loads (no flash of the wrong theme).
     await page.route("**/_next/static/**/*.js", (r) => r.abort());
     await page.goto("/login/");
-    expect(await theme(page)).toBe("dark");
+    await expect.poll(() => theme(page)).toBe("dark");
     await page.unroute("**/_next/static/**/*.js");
   });
 
@@ -46,18 +46,18 @@ test.describe("choosing a theme", () => {
     await signIn(page, "bendu");
     const nav = page.getByRole("complementary").filter({ has: page.getByRole("navigation") });
     await page.getByRole("radio", { name: "Light" }).click();
-    expect(await theme(page)).toBe("light");
+    await expect.poll(() => theme(page)).toBe("light");
     await page.keyboard.press("ArrowRight");
-    expect(await theme(page)).toBe("dark");
+    await expect.poll(() => theme(page)).toBe("dark");
     await expect(page.getByRole("radio", { name: "Dark" })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
-    expect(await theme(page)).toBe("light");
+    await expect.poll(() => theme(page)).toBe("light");
     await expect(nav).not.toHaveAttribute("data-theme");
     const bg = await nav.evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(bg).toBe("rgb(255, 255, 255)");
 
     await page.getByRole("radio", { name: /^Auto/ }).click();
-    expect(await theme(page)).toBe("light");
+    await expect.poll(() => theme(page)).toBe("light");
     expect(await page.evaluate(() => localStorage.getItem("bk-perfect-fit/theme"))).toBeNull();
   });
 });

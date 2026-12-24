@@ -69,6 +69,51 @@
   --color-series-4: #b06fd0;
   --color-series-5: #e0703a;
 
+  /* Motion: short, eased, and off under prefers-reduced-motion (see the end of this file). */
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise-in 380ms var(--ease-out-soft) both;
+  --animate-fade: fade-in 360ms ease-out both;
+  --animate-toast: toast-in 280ms var(--ease-out-soft) both;
+  --animate-draw: draw-line 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  --animate-pop: pop-in 200ms var(--ease-out-soft) both;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+  @keyframes draw-line {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes bar-grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+    }
+  }
+
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-playfair), Georgia, serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
@@ -223,5 +268,67 @@
     inset: 0 auto auto 0;
     width: 80mm !important;
     box-shadow: none !important;
+  }
+}
+
+/* ───────── Motion ───────── */
+
+dialog[open] {
+  animation: var(--animate-pop);
+}
+dialog[open]::backdrop {
+  animation: var(--animate-fade);
+}
+
+/* Page changes: React <ViewTransition> (app-shell.tsx) tags the page content "page". */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.page) {
+  animation-duration: 260ms;
+}
+::view-transition-old(.page) {
+  animation: 120ms ease-in both page-out;
+}
+::view-transition-new(.page) {
+  animation: 280ms var(--ease-out-soft) 60ms both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* The sticky header stays still while the page beneath it changes. */
+::view-transition-group(app-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(app-header) {
+  display: none;
+}
+::view-transition-new(app-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

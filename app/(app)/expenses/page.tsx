@@ -5,6 +5,7 @@ import { EXPENSE_CATEGORIES, type ExpenseCategory, type ID } from "@/lib/types";
 import { convert, formatMoney, parseAmount } from "@/lib/domain/money";
 import { dayKey, formatDate, parseDayKey } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { DateRangeControl, useDateRange } from "@/components/date-range";
 import {
   Button,
@@ -162,7 +163,23 @@ export default function ExpensesPage() {
     return [...rows.entries()].sort((a, b) => b[1].eqUsd - a[1].eqUsd);
   }, [expenses.data]);
   const totalEq = summary.reduce((a, [, r]) => a + r.eqUsd, 0);
-  const list = (expenses.data ?? []).filter((e) => cat === "all" || e.category === cat);
+  const list = useMemo(
+    () => (expenses.data ?? []).filter((e) => cat === "all" || e.category === cat),
+    [expenses.data, cat],
+  );
+  const t = useTable(list, {
+    sorters: {
+      date: (e) => e.date,
+      category: (e) => e.category,
+      description: (e) => e.description,
+      from: (e) => e.accountName,
+      by: (e) => e.userName,
+      // Mixed currencies sort by USD value at each expense's own rate.
+      amount: (e) => convert(e.amount, e.currency, "USD", e.exchangeRate),
+    },
+    initialSort: { key: "date", dir: "desc" },
+    resetKey: `${cat}|${dr.range.from.getTime()}|${dr.range.to.getTime()}`,
+  });
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8">
@@ -229,18 +246,16 @@ export default function ExpensesPage() {
               <TableWrap label="Expenses">
                 <thead>
                   <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Category</th>
-                    <th scope="col">Description</th>
-                    <th scope="col">Paid from</th>
-                    <th scope="col">By</th>
-                    <th scope="col" className="text-right">
-                      Amount
-                    </th>
+                    <SortTh label="Date" sortKey="date" {...t.th} />
+                    <SortTh label="Category" sortKey="category" {...t.th} />
+                    <SortTh label="Description" sortKey="description" {...t.th} />
+                    <SortTh label="Paid from" sortKey="from" {...t.th} />
+                    <SortTh label="By" sortKey="by" {...t.th} />
+                    <SortTh label="Amount" sortKey="amount" align="right" {...t.th} />
                   </tr>
                 </thead>
                 <tbody>
-                  {list.map((e) => (
+                  {t.rows.map((e) => (
                     <tr key={e.id}>
                       <td className="whitespace-nowrap text-muted">{formatDate(e.date)}</td>
                       <td>{e.category}</td>
@@ -255,6 +270,7 @@ export default function ExpensesPage() {
                 </tbody>
               </TableWrap>
             )}
+            <Pagination pager={t.pager} noun="expenses" />
           </div>
         </div>
       )}

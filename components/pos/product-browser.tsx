@@ -210,7 +210,7 @@ export function ProductBrowser({
                   aria-pressed={on}
                   onClick={() => select(p)}
                   className={cx(
-                    "group flex h-full w-full flex-col overflow-hidden rounded-xl text-left shadow-card transition-[border-color,box-shadow]",
+                    "group flex h-full w-full flex-col overflow-hidden rounded-xl text-left shadow-card transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 active:translate-y-0",
                     on
                       ? "border-2 border-accent bg-gold-tint"
                       : "border border-line-soft bg-panel hover:shadow-card-hover",

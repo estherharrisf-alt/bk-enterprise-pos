@@ -139,8 +139,18 @@ export function AreaChart({
           ))}
           {n > 1 && (
             <>
-              <polygon points={area} fill={`url(#${gradId})`} />
+              <polygon
+                key={`a${area}`}
+                points={area}
+                fill={`url(#${gradId})`}
+                className="animate-fade"
+              />
+              {/* Keyed by its points so the line draws itself in again when the data changes. */}
               <polyline
+                key={`l${line}`}
+                className="animate-draw"
+                pathLength={1}
+                strokeDasharray={1}
                 points={line}
                 fill="none"
                 stroke="var(--color-chart-line)"
@@ -257,7 +267,7 @@ export function Donut({
           stroke="var(--color-line-soft)"
           strokeWidth="24"
         />
-        <g transform="rotate(-90 90 90)" fill="none" strokeWidth="24">
+        <g transform="rotate(-90 90 90)" fill="none" strokeWidth="24" className="animate-fade">
           {arcs
             .filter((a) => a.len > 0)
             .map((a) => (

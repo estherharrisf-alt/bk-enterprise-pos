@@ -8,6 +8,7 @@ import type { CatalogueProduct, PurchaseView, SupplierView } from "@/lib/data/vi
 import { formatMoney, parseAmount, toInputValue } from "@/lib/domain/money";
 import { dayKey, formatDate, parseDayKey } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { VariationPicker } from "@/components/variation-picker";
 import { PayDialog } from "@/components/pay-supplier-dialog";
 import {
@@ -575,6 +576,120 @@ function Detail({
   );
 }
 
+function PurchaseList({
+  purchases,
+  onOpen,
+}: {
+  purchases: PurchaseView[];
+  onOpen: (id: ID) => void;
+}) {
+  const [filter, setFilter] = useState<"open" | "all">("all");
+  const [supplier, setSupplier] = useState("all");
+  const supplierNames = useMemo(
+    () => [...new Set(purchases.map((p) => p.supplierName))].sort(),
+    [purchases],
+  );
+  const list = useMemo(
+    () =>
+      purchases.filter(
+        (p) =>
+          (filter === "all" || p.status !== "received") &&
+          (supplier === "all" || p.supplierName === supplier),
+      ),
+    [purchases, filter, supplier],
+  );
+  const t = useTable(list, {
+    sorters: {
+      date: (p) => p.date,
+      supplier: (p) => p.supplierName,
+      invoice: (p) => p.invoiceRef,
+      lines: (p) => p.items.length,
+      ordered: (p) => p.orderedValueUsd,
+      balance: (p) => p.payableUsd - p.paidUsd,
+      status: (p) => STATUS[p.status].label,
+    },
+    initialSort: { key: "date", dir: "desc" },
+    resetKey: `${filter}|${supplier}`,
+  });
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Show
+          <Select
+            value={filter}
+            onChange={(e) => setFilter(e.target.value as "open" | "all")}
+            className="w-auto"
+          >
+            <option value="all">All purchases</option>
+            <option value="open">Not fully received</option>
+          </Select>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Supplier
+          <Select value={supplier} onChange={(e) => setSupplier(e.target.value)} className="w-auto">
+            <option value="all">All suppliers</option>
+            {supplierNames.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </Select>
+        </label>
+      </div>
+      {list.length === 0 ? (
+        <Empty title="No purchases match">
+          Change the filters, or record one with New purchase.
+        </Empty>
+      ) : (
+        <TableWrap label="Purchases">
+          <thead>
+            <tr>
+              <SortTh label="Date" sortKey="date" {...t.th} />
+              <SortTh label="Supplier" sortKey="supplier" {...t.th} />
+              <SortTh label="Invoice" sortKey="invoice" {...t.th} />
+              <SortTh label="Lines" sortKey="lines" align="right" {...t.th} />
+              <SortTh label="Ordered" sortKey="ordered" align="right" {...t.th} />
+              <SortTh label="Balance" sortKey="balance" align="right" {...t.th} />
+              <SortTh label="Status" sortKey="status" {...t.th} />
+            </tr>
+          </thead>
+          <tbody>
+            {t.rows.map((p) => (
+              <tr key={p.id}>
+                <td className="whitespace-nowrap text-muted">{formatDate(p.date)}</td>
+                <td className="font-semibold text-fg">{p.supplierName}</td>
+                <td>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(p.id)}
+                    className="min-h-11 text-left text-accent hover:underline"
+                  >
+                    {p.invoiceRef}
+                  </button>
+                </td>
+                <td className="text-right tabular-nums">{p.items.length}</td>
+                <td className="text-right tabular-nums">{formatMoney(p.orderedValueUsd, "USD")}</td>
+                <td className="text-right tabular-nums">
+                  {formatMoney(p.payableUsd - p.paidUsd, "USD")}
+                </td>
+                <td>
+                  <Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableWrap>
+      )}
+      <Pagination pager={t.pager} noun="purchases" />
+      <p className="m-0 text-xs text-faint">
+        Purchases are recorded in USD. Balance is what is owed for goods received less payments made
+        against that purchase.
+      </p>
+    </>
+  );
+}
+
 function Purchases() {
   const params = useSearchParams();
   const router = useRouter();
@@ -582,8 +697,6 @@ function Purchases() {
   const purchases = useQuery((r, s) => r.listPurchases(s), []);
   const suppliers = useQuery((r, s) => r.listSuppliers(s), []);
   const catalogue = useQuery((r, s) => r.listCatalogue(s), []);
-  const [filter, setFilter] = useState<"open" | "all">("all");
-
   const isNew = params.get("new") === "1" && can("purchases.create");
   const id = params.get("id");
   const go = (q: string) => router.push(`/purchases/${q}`);
@@ -593,8 +706,6 @@ function Purchases() {
   if (!purchases.data || !suppliers.data || !catalogue.data) return <Loading />;
 
   const selected = id ? purchases.data.find((p) => p.id === id) : undefined;
-  const list = purchases.data.filter((p) => filter === "all" || p.status !== "received");
-
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8">
       <PageHeader
@@ -631,75 +742,7 @@ function Purchases() {
           onBack={() => go("")}
         />
       ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-sm text-muted">
-              Show
-              <Select
-                value={filter}
-                onChange={(e) => setFilter(e.target.value as "open" | "all")}
-                className="w-auto"
-              >
-                <option value="all">All purchases</option>
-                <option value="open">Not fully received</option>
-              </Select>
-            </label>
-          </div>
-          {list.length === 0 ? (
-            <Empty title="No purchases">Record the first one with New purchase.</Empty>
-          ) : (
-            <TableWrap label="Purchases">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Supplier</th>
-                  <th scope="col">Invoice</th>
-                  <th scope="col" className="text-right">
-                    Lines
-                  </th>
-                  <th scope="col" className="text-right">
-                    Ordered
-                  </th>
-                  <th scope="col" className="text-right">
-                    Balance
-                  </th>
-                  <th scope="col">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((p) => (
-                  <tr key={p.id}>
-                    <td className="whitespace-nowrap text-muted">{formatDate(p.date)}</td>
-                    <td className="font-semibold text-fg">{p.supplierName}</td>
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => go(`?id=${p.id}`)}
-                        className="min-h-11 text-left text-accent hover:underline"
-                      >
-                        {p.invoiceRef}
-                      </button>
-                    </td>
-                    <td className="text-right tabular-nums">{p.items.length}</td>
-                    <td className="text-right tabular-nums">
-                      {formatMoney(p.orderedValueUsd, "USD")}
-                    </td>
-                    <td className="text-right tabular-nums">
-                      {formatMoney(p.payableUsd - p.paidUsd, "USD")}
-                    </td>
-                    <td>
-                      <Pill tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Pill>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </TableWrap>
-          )}
-          <p className="m-0 text-xs text-faint">
-            Purchases are recorded in USD. Balance is what is owed for goods received less payments
-            made against that purchase.
-          </p>
-        </>
+        <PurchaseList purchases={purchases.data} onOpen={(pid) => go(`?id=${pid}`)} />
       )}
     </div>
   );

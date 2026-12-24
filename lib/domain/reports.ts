@@ -5,7 +5,7 @@
  */
 import type { Currency, Minor, PaymentMethod, StoreData } from "@/lib/types";
 import { purchasePayableUsd } from "./costing";
-import { convert, formatPlain, METHOD_LABEL, toInputValue } from "./money";
+import { convert, formatPlain, METHOD_LABEL, roundDiv, toInputValue } from "./money";
 import { periodFigures, reorderList } from "./metrics";
 import { ROLE_LABEL } from "./permissions";
 import { stockLevels, stockStatus } from "./stock";
@@ -635,4 +635,182 @@ export function toCsv(table: ReportTable): string {
   for (const r of table.rows) lines.push(table.columns.map((c) => esc(cell(r, c))).join(","));
   if (table.totals) lines.push(table.columns.map((c) => esc(cell(table.totals!, c))).join(","));
   return lines.join("\n") + "\n";
+}
+
+/* ───────── headline figures and chart for the reports screen ───────── */
+
+export interface ReportHighlight {
+  label: string;
+  value: number;
+  kind: "money" | "int" | "pct";
+  currency?: Currency;
+}
+
+export interface ReportChart {
+  type: "trend" | "bars";
+  title: string;
+  labelKey: string;
+  valueKey: string;
+  currency: Currency;
+}
+
+export interface ReportInsights {
+  highlights: ReportHighlight[];
+  chart?: ReportChart;
+}
+
+/**
+ * The few figures worth showing above a report, and the chart that fits it.
+ * Everything is read from the report's own rows and totals, so the headline
+ * always matches the table and the CSV.
+ */
+export function reportInsights(t: ReportTable): ReportInsights {
+  const col = (key: string) => t.columns.find((c) => c.key === key);
+  const cur = (key: string): Currency => col(key)?.currency ?? "USD";
+  const num = (v: string | number | undefined) => (typeof v === "number" ? v : 0);
+  const total = (key: string) =>
+    t.totals && typeof t.totals[key] === "number"
+      ? (t.totals[key] as number)
+      : t.rows.reduce((a, r) => a + num(r[key]), 0);
+  const money = (label: string, key: string): ReportHighlight => ({
+    label,
+    value: total(key),
+    kind: "money",
+    currency: cur(key),
+  });
+  const int = (label: string, value: number): ReportHighlight => ({ label, value, kind: "int" });
+  const margin = (profit: number, sales: number): ReportHighlight => ({
+    label: "Margin",
+    value: sales > 0 ? Math.round((profit * 1000) / sales) / 10 : 0,
+    kind: "pct",
+  });
+  const bars = (title: string, labelKey: string, valueKey: string): ReportChart => ({
+    type: "bars",
+    title,
+    labelKey,
+    valueKey,
+    currency: cur(valueKey),
+  });
+
+  switch (t.kind) {
+    case "sales_daily": {
+      const sales = total("transactions");
+      return {
+        highlights: [
+          money("Net sales", "net"),
+          int("Sales", sales),
+          {
+            label: "Average sale",
+            value: sales > 0 ? roundDiv(total("sales"), sales) : 0,
+            kind: "money",
+            currency: cur("sales"),
+          },
+          money("Returns", "returns"),
+        ],
+        chart: {
+          type: "trend",
+          title: "Net sales by day",
+          labelKey: "day",
+          valueKey: "net",
+          currency: cur("net"),
+        },
+      };
+    }
+    case "sales_by_product":
+    case "sales_by_category":
+    case "sales_by_cashier": {
+      const what =
+        t.kind === "sales_by_product"
+          ? "products"
+          : t.kind === "sales_by_category"
+            ? "categories"
+            : "cashiers";
+      return {
+        highlights: [
+          money("Sales", "sales"),
+          money("Gross profit", "profit"),
+          margin(total("profit"), total("sales")),
+          int("Units sold", total("units")),
+        ],
+        chart: bars(`Top ${what} by sales`, "name", "sales"),
+      };
+    }
+    case "sales_by_payment":
+      return {
+        highlights: [money("Received", "value"), int("Payments", total("count"))],
+        chart: bars("Value by payment method", "method", "value"),
+      };
+    case "stock_current":
+      return {
+        highlights: [
+          int("Units in stock", total("stock")),
+          money("Value at cost", "value"),
+          money("Value at USD price", "retail"),
+          int("Variations", t.rows.length),
+        ],
+      };
+    case "stock_low": {
+      const out = t.rows.filter((r) => r.status === "Out of stock").length;
+      return {
+        highlights: [
+          int("Need attention", t.rows.length),
+          int("Out of stock", out),
+          int("Low", t.rows.length - out),
+        ],
+      };
+    }
+    case "stock_movements":
+    case "stock_adjustments":
+      return {
+        highlights: [
+          int("Movements", t.rows.length),
+          int(
+            "Units in",
+            t.rows.reduce((a, r) => a + Math.max(0, num(r.qty)), 0),
+          ),
+          int(
+            "Units out",
+            t.rows.reduce((a, r) => a + Math.max(0, -num(r.qty)), 0),
+          ),
+        ],
+      };
+    case "purchases":
+      return {
+        highlights: [
+          money("Ordered", "value"),
+          money("Owed for received goods", "payable"),
+          int("Purchases", t.rows.length),
+        ],
+      };
+    case "supplier_balances":
+      return {
+        highlights: [money("Owed to suppliers", "balance"), money("Paid", "paid")],
+        chart: bars("Balance owed by supplier", "supplier", "balance"),
+      };
+    case "expenses_by_category":
+      return {
+        highlights: [money("Expenses", "value"), int("Entries", total("count"))],
+        chart: bars("Expenses by category", "category", "value"),
+      };
+    case "expenses_list":
+      return { highlights: [money("Expenses", "value"), int("Entries", t.rows.length)] };
+    case "profit": {
+      const line = (name: string) => num(t.rows.find((r) => r.line === name)?.amount);
+      const c = cur("amount");
+      const m = (label: string, value: number): ReportHighlight => ({
+        label,
+        value,
+        kind: "money",
+        currency: c,
+      });
+      return {
+        highlights: [
+          m("Net sales", line("Net sales")),
+          m("Gross profit", line("Gross profit")),
+          margin(line("Gross profit"), line("Net sales")),
+          m("Net operating result", line("Net operating result")),
+        ],
+      };
+    }
+  }
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import type { SupplierView } from "@/lib/data/views";
 import { formatMoney } from "@/lib/domain/money";
 import { formatDateTime } from "@/lib/domain/time";
 import { useAuthed, useQuery } from "@/lib/state/app-state";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { PayDialog } from "@/components/pay-supplier-dialog";
 import {
   Button,
@@ -18,6 +19,7 @@ import {
   PageHeader,
   Panel,
   PanelTitle,
+  Select,
   TableWrap,
   TextInput,
   errorMessage,
@@ -95,6 +97,30 @@ export default function SuppliersPage() {
   const [paying, setPaying] = useState<SupplierView | null>(null);
 
   const owed = (suppliers.data ?? []).reduce((a, s) => a + Math.max(0, s.balanceUsd), 0);
+  const supplierRows = useMemo(() => suppliers.data ?? [], [suppliers.data]);
+  const st = useTable(supplierRows, {
+    sorters: {
+      name: (s) => s.name,
+      contact: (s) => s.contactName,
+      purchases: (s) => s.purchaseCount,
+      owed: (s) => s.balanceUsd,
+    },
+  });
+  const [payFilter, setPayFilter] = useState("all");
+  const paymentRows = useMemo(
+    () => (payments.data ?? []).filter((p) => payFilter === "all" || p.supplierName === payFilter),
+    [payments.data, payFilter],
+  );
+  const pt = useTable(paymentRows, {
+    sorters: {
+      when: (p) => p.timestamp,
+      supplier: (p) => p.supplierName,
+      from: (p) => p.accountName,
+      amount: (p) => p.amountUsd,
+    },
+    initialSort: { key: "when", dir: "desc" },
+    resetKey: payFilter,
+  });
 
   return (
     <div className="flex flex-col gap-6 p-4 sm:p-8">
@@ -120,22 +146,18 @@ export default function SuppliersPage() {
         <TableWrap label="Suppliers">
           <thead>
             <tr>
-              <th scope="col">Supplier</th>
-              <th scope="col">Contact</th>
+              <SortTh label="Supplier" sortKey="name" {...st.th} />
+              <SortTh label="Contact" sortKey="contact" {...st.th} />
               <th scope="col">Phone</th>
-              <th scope="col" className="text-right">
-                Purchases
-              </th>
-              <th scope="col" className="text-right">
-                Owed
-              </th>
+              <SortTh label="Purchases" sortKey="purchases" align="right" {...st.th} />
+              <SortTh label="Owed" sortKey="owed" align="right" {...st.th} />
               <th scope="col">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
           </thead>
           <tbody>
-            {suppliers.data.map((s) => (
+            {st.rows.map((s) => (
               <tr key={s.id}>
                 <td className="font-semibold text-fg">{s.name}</td>
                 <td>{s.contactName}</td>
@@ -182,6 +204,7 @@ export default function SuppliersPage() {
           </tbody>
         </TableWrap>
       )}
+      <Pagination pager={st.pager} noun="suppliers" />
 
       <Panel>
         <PanelTitle
@@ -196,6 +219,23 @@ export default function SuppliersPage() {
         >
           Payments to suppliers
         </PanelTitle>
+        {payments.data && payments.data.length > 0 && (
+          <label className="mb-3 flex items-center gap-2 text-sm text-muted">
+            Supplier
+            <Select
+              value={payFilter}
+              onChange={(e) => setPayFilter(e.target.value)}
+              className="w-auto"
+            >
+              <option value="all">All suppliers</option>
+              {[...new Set(payments.data.map((p) => p.supplierName))].sort().map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         {payments.error ? (
           <ErrorNote error={payments.error} onRetry={payments.reload} />
         ) : !payments.data ? (
@@ -206,17 +246,15 @@ export default function SuppliersPage() {
           <TableWrap label="Supplier payments">
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col">Supplier</th>
-                <th scope="col">From</th>
+                <SortTh label="When" sortKey="when" {...pt.th} />
+                <SortTh label="Supplier" sortKey="supplier" {...pt.th} />
+                <SortTh label="From" sortKey="from" {...pt.th} />
                 <th scope="col">Reference</th>
-                <th scope="col" className="text-right">
-                  Amount
-                </th>
+                <SortTh label="Amount" sortKey="amount" align="right" {...pt.th} />
               </tr>
             </thead>
             <tbody>
-              {payments.data.slice(0, 30).map((p) => (
+              {pt.rows.map((p) => (
                 <tr key={p.id}>
                   <td className="whitespace-nowrap text-muted">{formatDateTime(p.timestamp)}</td>
                   <td className="text-fg">{p.supplierName}</td>
@@ -228,6 +266,9 @@ export default function SuppliersPage() {
             </tbody>
           </TableWrap>
         )}
+        <div className="mt-3">
+          <Pagination pager={pt.pager} noun="payments" />
+        </div>
       </Panel>
 
       {editing && (

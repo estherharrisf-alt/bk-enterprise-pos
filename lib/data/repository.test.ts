@@ -666,3 +666,31 @@ describe("top sellers", () => {
     for (const t of m.topSellers) expect(units.get(t.productName)).toBe(t.units);
   });
 });
+
+describe("report headline figures", () => {
+  it("are finite for every report and match the report's own totals", async () => {
+    const { REPORT_GROUPS, reportInsights } = await import("@/lib/domain/reports");
+    const range = { from: new Date("2026-12-01T00:00:00Z"), to: new Date("2026-12-22T00:00:00Z") };
+    for (const kind of REPORT_GROUPS.flatMap((g) => g.reports.map((r) => r.kind))) {
+      const table = await repo.getReport(owner, kind, range, "USD");
+      const ins = reportInsights(table);
+      expect(ins.highlights.length).toBeGreaterThan(0);
+      for (const h of ins.highlights) expect(Number.isFinite(h.value)).toBe(true);
+      if (ins.chart) {
+        expect(table.columns.some((c) => c.key === ins.chart!.labelKey)).toBe(true);
+        expect(table.columns.some((c) => c.key === ins.chart!.valueKey)).toBe(true);
+      }
+    }
+    const daily = await repo.getReport(owner, "sales_daily", range, "USD");
+    expect(reportInsights(daily).highlights[0]).toMatchObject({
+      label: "Net sales",
+      value: daily.totals!.net,
+    });
+    const profit = await repo.getReport(owner, "profit", range, "LRD");
+    const net = profit.rows.find((r) => r.line === "Net operating result")!.amount;
+    expect(reportInsights(profit).highlights.at(-1)).toMatchObject({
+      value: net,
+      currency: "LRD",
+    });
+  });
+});

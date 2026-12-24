@@ -56,7 +56,7 @@ const SIZE: Record<Size, string> = {
 
 function buttonClass(variant: Variant = "outline", size: Size = "md", extra?: string) {
   return cx(
-    "inline-flex items-center justify-center gap-2 transition-colors disabled:cursor-not-allowed select-none",
+    "inline-flex items-center justify-center gap-2 transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 select-none",
     VARIANT[variant],
     SIZE[size],
     extra,
@@ -571,7 +571,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === "bad" ? "alert" : "status"}
             className={cx(
-              "pointer-events-auto flex items-start gap-3 rounded-xl border p-4 text-sm shadow-2xl",
+              "pointer-events-auto flex animate-toast items-start gap-3 rounded-xl border p-4 text-sm shadow-2xl",
               t.tone === "ok" && "border-ok/40 bg-ok-bg text-ok",
               t.tone === "bad" && "border-bad/40 bg-bad-bg text-bad",
               t.tone === "warn" && "border-warn/40 bg-warn-bg text-warn",
@@ -630,14 +630,18 @@ export function TableWrap({
 }) {
   return (
     <div
-      className={cx("relative overflow-x-auto rounded-xl border border-line-soft", className)}
+      className={cx(
+        "relative overflow-x-auto rounded-xl border border-line bg-panel shadow-card",
+        className,
+      )}
       role={label ? "region" : undefined}
       aria-label={label}
       tabIndex={label ? 0 : undefined}
     >
       <table
         className={cx(
-          "w-full text-left text-sm text-fg-2 [&_td]:border-b [&_td]:border-line-soft [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr:last-child_td]:border-0 [&_thead_th]:bg-panel-2 [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em] [&_thead_th]:text-faint",
+          // Header: tinted with a firm rule. Rows: hairline dividers, faint zebra, gold hover.
+          "w-full text-left text-sm text-fg-2 [&_td]:border-b [&_td]:border-line-soft [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-3 [&_tbody_tr:last-child_td]:border-0 [&_thead_th]:border-b [&_thead_th]:border-line [&_thead_th]:bg-panel-2 [&_thead_th]:text-[11px] [&_thead_th]:font-semibold [&_thead_th]:uppercase [&_thead_th]:tracking-[0.06em] [&_thead_th]:text-faint [&_tbody_tr]:transition-colors [&_tbody_tr:nth-child(even)]:bg-panel-2/60 [&_tbody_tr:hover]:bg-gold-tint/60",
           !narrow && "min-w-[640px]",
         )}
       >

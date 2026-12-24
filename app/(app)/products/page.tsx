@@ -21,6 +21,7 @@ import {
 import { ProductPicture } from "@/components/product-art";
 import { ScanButton, ScannerDialog, type ScanFeedback } from "@/components/scanner/scanner-dialog";
 import { matchCode } from "@/lib/domain/scan";
+import { Pagination, SortTh, useTable } from "@/components/table-tools";
 import { useRouter } from "next/navigation";
 
 function priceRange(p: CatalogueProduct, cur: "USD" | "LRD") {
@@ -88,7 +89,7 @@ function Swatches({ list }: { list: { name: string; hex: string }[] }) {
 function ProductCard({ p, editable }: { p: CatalogueProduct; editable: boolean }) {
   const lead = leadColour(p);
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line-soft bg-panel shadow-card transition-shadow focus-within:shadow-card-hover hover:shadow-card-hover">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-line-soft bg-panel shadow-card transition-[box-shadow,transform] duration-200 focus-within:shadow-card-hover hover:-translate-y-0.5 hover:shadow-card-hover">
       <div className="relative">
         <ProductPicture
           product={p}
@@ -187,6 +188,34 @@ export default function ProductsPage() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [catalogue.data, q, cat, show]);
 
+  const lowest = (p: CatalogueProduct, cur: "USD" | "LRD") =>
+    p.variations.length
+      ? Math.min(...p.variations.map((v) => (cur === "USD" ? v.priceUsd : v.priceLrd)))
+      : null;
+  const t = useTable(list, {
+    sorters: {
+      name: (p) => p.name,
+      category: (p) => p.categoryName,
+      sku: (p) => p.sku,
+      variations: (p) => p.variations.length,
+      stock: (p) => p.totalStock,
+      usd: (p) => lowest(p, "USD"),
+      lrd: (p) => lowest(p, "LRD"),
+      status: (p) => (!p.active ? 3 : p.outCount > 0 ? 0 : p.lowCount > 0 ? 1 : 2),
+    },
+    pageSize: 24,
+    resetKey: `${q}|${cat}|${show}`,
+  });
+  const SORT_OPTIONS = [
+    ["", "Name (A–Z)"],
+    ["usd:asc", "Price: low to high"],
+    ["usd:desc", "Price: high to low"],
+    ["stock:asc", "Stock: lowest first"],
+    ["stock:desc", "Stock: highest first"],
+    ["status:asc", "Needs attention first"],
+  ] as const;
+  const sortValue = t.sort ? `${t.sort.key}:${t.sort.dir}` : "";
+
   const counts = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of catalogue.data ?? []) {
@@ -229,6 +258,28 @@ export default function ProductsPage() {
           />
         </label>
         <ScanButton onClick={() => setScanning(true)} label="Scan" />
+        <label className="flex items-center gap-2 text-sm text-muted">
+          Sort by
+          <Select
+            value={SORT_OPTIONS.some(([v]) => v === sortValue) ? sortValue : "custom"}
+            onChange={(e) => {
+              const [key, dir] = e.target.value.split(":");
+              t.setSort(key ? { key: key as "name", dir: dir as "asc" | "desc" } : null);
+            }}
+            className="min-w-44"
+          >
+            {SORT_OPTIONS.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+            {!SORT_OPTIONS.some(([v]) => v === sortValue) && (
+              <option value="custom" disabled>
+                Column order
+              </option>
+            )}
+          </Select>
+        </label>
         <label className="flex items-center gap-2 text-sm text-muted">
           Show
           <Select
@@ -313,7 +364,7 @@ export default function ProductsPage() {
         <Empty title="No products match">Try another search or category.</Empty>
       ) : view === "cards" ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-          {list.map((p) => (
+          {t.rows.map((p) => (
             <ProductCard key={p.id} p={p} editable={can("products.edit")} />
           ))}
         </div>
@@ -321,22 +372,18 @@ export default function ProductsPage() {
         <TableWrap label="Products">
           <thead>
             <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Category</th>
-              <th scope="col">SKU</th>
-              <th scope="col" className="text-right">
-                Variations
-              </th>
-              <th scope="col" className="text-right">
-                In stock
-              </th>
-              <th scope="col">Price USD</th>
-              <th scope="col">Price LRD</th>
-              <th scope="col">Status</th>
+              <SortTh label="Product" sortKey="name" {...t.th} />
+              <SortTh label="Category" sortKey="category" {...t.th} />
+              <SortTh label="SKU" sortKey="sku" {...t.th} />
+              <SortTh label="Variations" sortKey="variations" align="right" {...t.th} />
+              <SortTh label="In stock" sortKey="stock" align="right" {...t.th} />
+              <SortTh label="Price USD" sortKey="usd" {...t.th} />
+              <SortTh label="Price LRD" sortKey="lrd" {...t.th} />
+              <SortTh label="Status" sortKey="status" {...t.th} />
             </tr>
           </thead>
           <tbody>
-            {list.map((p) => (
+            {t.rows.map((p) => (
               <tr key={p.id}>
                 <td className="font-semibold">
                   <span className="flex items-center gap-3">
@@ -373,6 +420,7 @@ export default function ProductsPage() {
           </tbody>
         </TableWrap>
       )}
+      <Pagination pager={t.pager} noun="products" sizes={[24, 48, 96]} />
       <ScannerDialog
         open={scanning}
         onClose={() => setScanning(false)}
